@@ -1,0 +1,55 @@
+# KitSwap
+
+Matches NYSC corps members in the same orientation camp and cohort who received
+wrong-size kit, so they can swap. See `CLAUDE.md` for product rules and conventions.
+
+## Prerequisites (Windows, Git Bash)
+
+- Python 3.12
+- [uv](https://docs.astral.sh/uv/):
+  `powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"`
+  then reopen Git Bash (it installs to `~/.local/bin`).
+- PostgreSQL 16+ running locally (developed against 18).
+
+### Create the databases (once)
+
+Git Bash can hang on psql's password prompt, so pass the password via `PGPASSWORD`
+(or prefix each command with `winpty`).
+
+```bash
+export PGPASSWORD='<postgres superuser password>'
+psql -U postgres -h localhost -c "CREATE ROLE kitswap LOGIN PASSWORD 'kitswap';"
+createdb -U postgres -h localhost -O kitswap kitswap
+createdb -U postgres -h localhost -O kitswap kitswap_test
+unset PGPASSWORD
+```
+
+## Setup
+
+```bash
+cp .env.example .env          # then set SECRET_KEY (32+ chars, see the comment in the file)
+uv sync --locked              # install exactly what uv.lock pins
+uv run alembic upgrade head
+uv run python -m scripts.seed # idempotent: 37 camps + an active "TEST Cohort"
+```
+
+## Run
+
+```bash
+uv run fastapi dev app/main.py
+curl localhost:8000/health
+```
+
+## Check (all must pass before a change is done)
+
+```bash
+uv run ruff check --fix . && uv run ruff format .
+uv run pyright
+uv run pytest   # reads .env.test, not .env; wipes and rebuilds the local *_test DB
+uv run pip-audit  # known vulnerabilities in installed dependencies
+```
+
+## Upgrading dependencies
+
+`uv.lock` is the single source of truth. To upgrade deliberately:
+`uv lock --upgrade && uv sync --locked`, then run the checks above and `pip-audit`.

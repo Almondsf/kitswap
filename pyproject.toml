@@ -1,0 +1,53 @@
+[project]
+name = "kitswap"
+version = "0.1.0"
+description = "Match NYSC corps members who received wrong-size kit so they can swap."
+readme = "README.md"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "fastapi[standard]",
+    "sqlmodel",
+    "psycopg[binary]",
+    "alembic",
+    "pydantic-settings",
+    "phonenumbers",
+    "slowapi",
+    "jinja2",
+]
+
+[dependency-groups]
+dev = [
+    "pytest",
+    "ruff",
+    "pyright",
+    "pip-audit",
+]
+
+[tool.uv]
+package = false
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+extend-exclude = [".venv"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM", "RUF"]
+
+[tool.ruff.lint.flake8-bugbear]
+# FastAPI's Depends() in defaults is the intended pattern.
+extend-immutable-calls = ["fastapi.Depends", "fastapi.Query", "fastapi.Form"]
+
+[tool.pyright]
+typeCheckingMode = "standard"
+pythonVersion = "3.12"
+venvPath = "."
+venv = ".venv"
+include = ["app", "scripts", "tests", "migrations"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"
+markers = [
+    "integration: needs TEST_DATABASE_URL (real Postgres)",
+]
