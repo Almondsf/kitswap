@@ -5,6 +5,18 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="same-origin">
 <title>{% block title %}KitSwap{% endblock %} · KitSwap</title>
+<meta name="description" content="{% block description %}Swap your wrong-size NYSC orientation camp kit with corps members in your camp, batch and stream. Free, quick, and made for your phone.{% endblock %}">
+<meta name="robots" content="{% block robots %}{{ 'index, follow' if site_indexable else 'noindex, nofollow' }}{% endblock %}">
+<link rel="canonical" href="{{ canonical_url }}">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="KitSwap">
+<meta property="og:title" content="{{ self.title() }}">
+<meta property="og:description" content="{{ self.description() }}">
+<meta property="og:url" content="{{ canonical_url }}">
+<meta property="og:locale" content="en_NG">
+<meta name="twitter:card" content="summary">
+<meta name="theme-color" content="#1f6f43">
+<link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/static/app.css">
 </head>
 <body>

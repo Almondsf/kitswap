@@ -37,6 +37,8 @@ class Settings(BaseSettings):
     # Behind Fly.io's proxy every request comes from the proxy; the real visitor IP is
     # in the Fly-Client-IP header. Only enable when the app is reachable solely via Fly.
     trust_fly_client_ip: bool = False
+    # Let search engines index the site. None = only in prod (test sites stay hidden).
+    allow_indexing: bool | None = None
     # Run the 30-day phone deletion in the background each time the app starts
     # (app/background.py). For hosts without a separate scheduled job.
     purge_phones_on_startup: bool = False
@@ -63,6 +65,12 @@ class Settings(BaseSettings):
             if url.startswith(prefix):
                 return "postgresql+psycopg://" + url.removeprefix(prefix)
         return url
+
+    @property
+    def indexing_allowed(self) -> bool:
+        if self.allow_indexing is not None:
+            return self.allow_indexing
+        return self.env == "prod"
 
     @property
     def migration_database_url(self) -> str:

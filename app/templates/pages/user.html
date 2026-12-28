@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% block title %}Your kit{% endblock %}
+{% block robots %}noindex, nofollow{% endblock %}
 {% block content %}
 {% if welcome %}<p class="notice" role="status">You're signed up. In camp, come back and enter the sizes you were given.</p>{% endif %}
 {% if error %}<p class="alert" role="alert">{{ error.message }}</p>{% endif %}
