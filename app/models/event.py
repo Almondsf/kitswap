@@ -18,6 +18,7 @@ class EventType(StrEnum):
     wa_click = "wa_click"
     swapped = "swapped"
     swap_reopened = "swap_reopened"
+    reported = "reported"
     login = "login"
     login_failed = "login_failed"
     password_reset_requested = "password_reset_requested"

@@ -76,6 +76,19 @@
           <button type="submit" class="secondary">We swapped</button>
         </form>
       </div>
+      <details class="report">
+        <summary>Report this person</summary>
+        <form method="post" action="/me/kits/{{ key }}/report">
+          <input type="hidden" name="their_kit_id" value="{{ match.kit_id }}">
+          <fieldset>
+            <legend>What's wrong?</legend>
+            <label class="choice"><input type="radio" name="reason" value="wrong_number" checked> Not their number</label>
+            <label class="choice"><input type="radio" name="reason" value="abusive"> Rude or abusive</label>
+            <label class="choice"><input type="radio" name="reason" value="fake"> Looks fake</label>
+          </fieldset>
+          <button type="submit" class="secondary stack-s">Send report</button>
+        </form>
+      </details>
     </li>
     {% endfor %}
   </ul>

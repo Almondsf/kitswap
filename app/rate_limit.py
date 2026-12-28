@@ -35,3 +35,4 @@ limiter = Limiter(key_func=_rate_limit_key, storage_uri=get_settings().rate_limi
 KIT_UPDATE_LIMIT = "60/minute"
 CONTACT_LIMIT = "30/minute"
 SWAP_LIMIT = "20/minute"
+REPORT_LIMIT = "10/minute"

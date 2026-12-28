@@ -30,3 +30,6 @@ class User(SQLModel, table=True):
     camp_id: int = Field(foreign_key="camp.id")
     cohort_id: int = Field(foreign_key="cohort.id")
     created_at: datetime = Field(default_factory=utc_now, sa_type=DateTime(timezone=True))
+    # Set when enough matches report this account; hidden users neither appear in
+    # matches nor can open WhatsApp chats. Cleared by an admin (scripts/reports.py).
+    hidden_at: datetime | None = Field(default=None, sa_type=DateTime(timezone=True))

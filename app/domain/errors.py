@@ -106,3 +106,14 @@ class CampEnded(DomainError):
 
 class NotSwapped(DomainError):
     message = "That item isn't marked as swapped."
+
+
+class ContactLimitReached(DomainError):
+    message = (
+        "You've opened chats with 10 different people today. That's the daily limit, "
+        "to protect everyone's numbers. Try again tomorrow."
+    )
+
+
+class AlreadyReported(DomainError):
+    message = "You've already reported this person. Thanks, we'll take it from here."
