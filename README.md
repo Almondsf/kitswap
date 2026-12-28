@@ -62,6 +62,20 @@ uv run python -m scripts.add_cohort 2027 A 1 2027-01-14 2027-02-03   # "2027 Bat
 
 The seed only creates `TEST Batch Stream 1/2` for development.
 
+## Daily phone-number deletion
+
+Phone numbers are deleted 30 full days after a batch/stream's camp ends (accounts, emails,
+kits and history are kept). Schedule this once a day on the server:
+
+```bash
+uv run python -m scripts.purge_phones --dry-run   # see how many would be cleared
+uv run python -m scripts.purge_phones             # clear them (safe to re-run)
+```
+
+- Linux (cron): `15 3 * * * cd /path/to/kitswap && uv run python -m scripts.purge_phones`
+- Windows: Task Scheduler, daily, action `uv`, arguments `run python -m scripts.purge_phones`,
+  "Start in" set to the project folder.
+
 ## Email (Brevo)
 
 1. Create a free account at brevo.com and verify a sender under **Senders & IP**.
