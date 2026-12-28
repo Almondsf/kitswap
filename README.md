@@ -137,6 +137,18 @@ which is fine for a single machine. `fly.toml` holds no secrets.
 
 The free plan allows 3 machines per organisation, shared by all your apps.
 
+## Simulation (many users, end to end)
+
+Plays a crowd of corps members through the real HTTP app (sign up, enter given sizes,
+match, WhatsApp redirects, a concurrent swap race, swaps and a reopen) and checks every
+page against an independent re-implementation of the matching rules. Local only; it
+deletes its users afterwards.
+
+```bash
+TRUST_FLY_CLIENT_IP=true uv run uvicorn app.main:app --port 8803   # one terminal
+uv run python -m scripts.simulate --users 90                        # another
+```
+
 ## Upgrading dependencies
 
 `uv.lock` is the single source of truth. To upgrade deliberately:
