@@ -48,10 +48,10 @@ tests/integration/ # services and routes against real Postgres
 ## Domain rules (do not change without asking)
 - Items are exactly: `khaki_trousers`, `khaki_jacket`, `crested_vest`, `jungle_boots`, `canvas_shoes`.
 - Sizes are stored as **integer ordinals** per item. Display labels come from the per-item maps in `app/domain/sizes.py`. Never store size strings.
-- Matching is always scoped to the same `camp_id` **and** `cohort_id`.
+- Matching is always scoped to the same `camp_id` **and** `cohort_id`. A cohort is one NYSC batch + stream, named `"<year> Batch <A|B|C> Stream <1|2>"` (`app/domain/cohorts.py`); Stream 1 and Stream 2 never match. Add real cohorts with `uv run python -m scripts.add_cohort YEAR BATCH STREAM START END`.
 - A kit row needs a swap when `received_size != actual_size`; its status becomes `open`.
 - A match is mutual: their received ≈ my actual **and** my received ≈ their actual, within the item's tolerance (`SIZE_TOLERANCE` in `sizes.py`: boots/shoes 1, clothing 0).
-- Sort exact matches first. No reservation or locking: the first person to mark "swapped" wins.
+- Sort exact matches first. No reservation: the first person to mark "swapped" wins. Marking swapped closes **both** kits (each records `swapped_with_user_id`); either person can reopen, which reopens both. Both kit rows are locked in id order and re-checked, so concurrent swaps for one person have exactly one winner.
 - Kit status values: `pending | fits | open | swapped`.
 - Do not collect platoon, name or state code. Phone, email, camp, cohort and sizes only.
 - At signup any item may be skipped (no kit row), but at least one item is required.
@@ -63,7 +63,7 @@ tests/integration/ # services and routes against real Postgres
 - Password reset: an emailed single-use link, valid 1 hour, stored only as an HMAC. Requesting one cancels older links; at most 3 per account per hour. Resetting ends every session. Emails are sent via SMTP (Brevo) as a background task after the response.
 - One phone number per cohort and one account per email. A duplicate signup is rejected without revealing or reusing the existing account.
 - Normalise phone numbers to E.164 (`+234…`) on input with the `phonenumbers` library.
-- Show a phone number only to a user who matches it and has an open item themselves. No listing or search endpoints that expose phone numbers.
+- Show a phone number only to a user who matches it and has an open item themselves. No listing or search endpoints that expose phone numbers. Phone numbers never appear in HTML: the WhatsApp button points at `/me/contact/{kit_id}`, which re-checks the match, records `wa_click`, and redirects to `wa.me`.
 - **Never log phone numbers, emails, passwords or tokens.** Log user IDs. `app/logging_setup.py` redacts them from all log output as a backstop.
 - Rate-limit match, join, login and password-reset endpoints (slowapi).
 - Phone numbers are purged 30 days after the cohort's `camp_ends`.
@@ -80,7 +80,7 @@ Users are on cheap Android phones, poor camp networks, paid phone charging.
 - Store and compare times in UTC (`datetime.now(UTC)`). Convert to Africa/Lagos only in templates.
 - Use SQLAlchemy/SQLModel expressions; raw SQL only through `text()` with bound parameters, never f-strings.
 - Raise domain exceptions in services; map them to HTTP responses in routes.
-- Every user-visible action writes an `Event` row (`signup`, `received`, `match_shown`, `wa_click`, `swapped`, `login`, `login_failed`, `password_reset_requested`, `password_reset`). Metrics depend on it.
+- Every user-visible action writes an `Event` row (`signup`, `received`, `match_shown`, `wa_click`, `swapped`, `swap_reopened`, `login`, `login_failed`, `password_reset_requested`, `password_reset`). Metrics depend on it.
 - Keep functions short and names explicit. No clever one-liners in matching code.
 
 ## Testing

@@ -48,9 +48,19 @@ curl 127.0.0.1:8000/health
 |---|---|
 | `/join` | Sign up: phone, email, password, camp, batch, real sizes (skip any item, at least one required). Logs you in. |
 | `/login`, `POST /logout` | Email + password login; the session cookie lasts 30 days |
-| `/me` | Your kit page (login required) |
+| `/me` | Your kit page (login required): enter the size you were given or tap "It fits", see matches in your camp and batch/stream, chat on WhatsApp, mark "We swapped" (or reopen), add a skipped item |
 | `/forgot-password` | Emails a single-use reset link (1 hour). In dev without SMTP, the email is printed in the server console. |
 | `/reset-password?token=…` | Choose a new password; logs out every other device |
+
+## Adding a real batch/stream
+
+NYSC runs Batches A, B and C each year, each in Stream 1 and Stream 2. Add each one once its camp dates are announced (re-running with new dates corrects them):
+
+```bash
+uv run python -m scripts.add_cohort 2027 A 1 2027-01-14 2027-02-03   # "2027 Batch A Stream 1"
+```
+
+The seed only creates `TEST Batch Stream 1/2` for development.
 
 ## Email (Brevo)
 

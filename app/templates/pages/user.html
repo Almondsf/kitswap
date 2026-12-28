@@ -1,21 +1,98 @@
 {% extends "base.html" %}
 {% block title %}Your kit{% endblock %}
 {% block content %}
-{% if welcome %}<p class="notice" role="status">You're signed up. Log in with your email and password whenever you come back.</p>{% endif %}
+{% if welcome %}<p class="notice" role="status">You're signed up. In camp, come back and enter the sizes you were given.</p>{% endif %}
+{% if error %}<p class="alert" role="alert">{{ error.message }}</p>{% endif %}
 
 <h1>Your kit</h1>
 <p class="meta">{{ page.camp_name }} · {{ page.cohort_name }}</p>
+{% if page.matching_closed %}<p class="warn">Camp has ended for your batch and stream, so matching is closed.</p>{% endif %}
 
-<ul class="kits">
-  {% for kit in page.kits %}
-  <li>
-    <span class="item">{{ kit.name }}</span>
-    <span class="size">Your size: <strong>{{ kit.actual_label }}</strong></span>
-    {% if kit.received_label %}<span class="size">Given: <strong>{{ kit.received_label }}</strong></span>{% endif %}
-  </li>
+{% for kit in page.kits %}
+<section class="kit" aria-labelledby="kit-{{ kit.item.value }}">
+  <h2 id="kit-{{ kit.item.value }}">{{ kit.name }}</h2>
+  <p class="sizes">
+    Your size: <strong>{{ kit.actual_label }}</strong>
+    {% if kit.received_label %} · Given: <strong>{{ kit.received_label }}</strong>{% endif %}
+  </p>
+
+  {% if kit.status.value == "swapped" %}
+  <p class="status swapped">Swapped</p>
+  <form method="post" action="/me/kits/{{ kit.item.value }}/reopen">
+    <button type="submit" class="secondary">Not actually swapped? Reopen</button>
+  </form>
+
+  {% else %}
+  {% if kit.status.value == "fits" %}<p class="status fits">Fits. Nothing to swap.</p>{% endif %}
+  {% if kit.status.value == "pending" %}<p class="hint">In camp, tell us what size you were given.</p>{% endif %}
+  <form method="post" action="/me/kits/{{ kit.item.value }}/received" class="inline">
+    <label for="received-{{ kit.item.value }}">Size you were given</label>
+    <select id="received-{{ kit.item.value }}" name="received_size">
+      {% for label in kit.labels %}
+      <option value="{{ loop.index0 }}" {% if kit.received_size == loop.index0 %}selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select>
+    <button type="submit">Save</button>
+  </form>
+  {% if kit.status.value != "fits" %}
+  <form method="post" action="/me/kits/{{ kit.item.value }}/fits">
+    <button type="submit" class="secondary">It fits</button>
+  </form>
+  {% endif %}
+
+  {% if kit.status.value == "open" and not page.matching_closed %}
+  <h3>People you can swap with</h3>
+  {% if kit.matches %}
+  <ul class="matches">
+    {% for match in kit.matches %}
+    <li>
+      <p>Given <strong>{{ match.their_received_label }}</strong>, wears <strong>{{ match.their_actual_label }}</strong>
+        {% if match.exact %}<span class="badge">Exact match</span>{% else %}<span class="badge near">1 size off</span>{% endif %}</p>
+      <a class="button" href="/me/contact/{{ match.kit_id }}" target="_blank" rel="noopener noreferrer">Chat on WhatsApp</a>
+      <form method="post" action="/me/kits/{{ kit.item.value }}/swapped">
+        <input type="hidden" name="their_kit_id" value="{{ match.kit_id }}">
+        <button type="submit" class="secondary">We swapped</button>
+      </form>
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p class="hint">No match yet. We'll show one here as soon as someone in your camp and stream has the opposite problem. Check back later.</p>
+  {% endif %}
+  {% endif %}
+  {% endif %}
+</section>
+{% endfor %}
+
+{% if page.addable_items %}
+<section class="box">
+  <h2>Add an item</h2>
+  <p class="hint">Skipped something at sign-up? Add it here.</p>
+  {% for option in page.addable_items %}
+  {% set key = option.item.value %}
+  <details>
+    <summary>{{ option.name }}</summary>
+    <form method="post" action="/me/kits">
+      <input type="hidden" name="item" value="{{ key }}">
+      <div class="field">
+        <label for="add-actual-{{ key }}">Your size</label>
+        <select id="add-actual-{{ key }}" name="actual_size">
+          {% for label in option.labels %}<option value="{{ loop.index0 }}">{{ label }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="field">
+        <label for="add-received-{{ key }}">Size you were given (optional)</label>
+        <select id="add-received-{{ key }}" name="received_size">
+          <option value="">Not given yet</option>
+          {% for label in option.labels %}<option value="{{ loop.index0 }}">{{ label }}</option>{% endfor %}
+        </select>
+      </div>
+      <button type="submit">Add {{ option.name|lower }}</button>
+    </form>
+  </details>
   {% endfor %}
-</ul>
-<p class="hint">In camp you'll enter the sizes you were given here, and we'll show you who to swap with.</p>
+</section>
+{% endif %}
 
 <form method="post" action="/logout" class="logout">
   <button type="submit" class="secondary">Log out</button>

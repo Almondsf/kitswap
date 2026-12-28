@@ -7,7 +7,13 @@ from sqlmodel import Session, col, select
 
 from app.domain.kit import Item, KitStatus
 from app.models import Camp, Cohort, Kit, User
-from app.services.seed import STATES, TEST_COHORT_NAME, seed_reference_data
+from app.services.seed import (
+    STATES,
+    TEST_COHORT_NAME,
+    TEST_COHORT_NAMES,
+    add_cohort,
+    seed_reference_data,
+)
 
 pytestmark = pytest.mark.integration
 
@@ -73,8 +79,20 @@ def test_one_kit_row_per_user_and_item(session: Session) -> None:
 def test_seed_is_idempotent(session: Session) -> None:
     first = seed_reference_data(session, today=date(2026, 11, 25))
     second = seed_reference_data(session, today=date(2026, 11, 26))
+    for name in TEST_COHORT_NAMES:
+        assert session.exec(select(Cohort).where(Cohort.name == name)).one()
 
     assert first.camp_count == second.camp_count == len(STATES) == 37
     assert first.test_cohort_id == second.test_cohort_id
     cohort = session.exec(select(Cohort).where(Cohort.name == TEST_COHORT_NAME)).one()
     assert cohort.camp_starts == date(2026, 11, 26)
+
+
+def test_add_cohort_builds_the_name_and_updates_dates_on_rerun(session: Session) -> None:
+    first_id, name = add_cohort(session, 2027, "a", 1, date(2027, 1, 14), date(2027, 2, 3))
+    assert name == "2027 Batch A Stream 1"
+    second_id, _ = add_cohort(session, 2027, "A", 1, date(2027, 1, 15), date(2027, 2, 4))
+    assert first_id == second_id
+    cohort = session.get(Cohort, first_id)
+    assert cohort is not None
+    assert (cohort.camp_starts, cohort.camp_ends) == (date(2027, 1, 15), date(2027, 2, 4))

@@ -110,7 +110,7 @@ def test_join_logs_in_with_a_secure_session_cookie(
     assert page.status_code == 200
     assert page.headers["cache-control"] == "no-store"
     assert "Jungle boots" in page.text
-    assert "Khaki jacket" not in page.text  # skipped item has no row
+    assert 'id="kit-khaki_jacket"' not in page.text  # skipped item has no kit card
 
 
 def test_join_errors_rerender_with_input_kept_but_never_the_password(

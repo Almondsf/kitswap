@@ -119,7 +119,7 @@ def test_user_page_shows_the_users_kits(
     session: Session, camp_id_and_open_cohort_id: tuple[int, int]
 ) -> None:
     user_id = signed_up(session, camp_id_and_open_cohort_id)
-    page = get_user_page(session, user_id)
+    page = get_user_page(session, user_id, NOW.date())
     assert page.camp_name == "Testland"
     assert [(row.item, row.actual_label) for row in page.kits] == [(Item.jungle_boots, "42")]
 

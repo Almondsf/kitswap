@@ -48,7 +48,7 @@ class UnknownCamp(DomainError):
 
 class UnknownCohort(DomainError):
     field = "cohort_id"
-    message = "Pick your batch/stream."
+    message = "Pick your batch and stream."
 
 
 class CohortClosed(DomainError):
@@ -81,3 +81,28 @@ class InvalidResetLink(DomainError):
 
 class NotLoggedIn(DomainError):
     message = "Please log in."
+
+
+class ItemNotFound(DomainError):
+    message = "That item isn't on your list."
+
+
+class ItemAlreadyAdded(DomainError):
+    field = "item"
+    message = "That item is already on your list."
+
+
+class ItemAlreadySwapped(DomainError):
+    message = "You've already swapped this item. Reopen it first if the swap fell through."
+
+
+class NoLongerAMatch(DomainError):
+    message = "This match isn't available any more. They may have swapped with someone else."
+
+
+class CampEnded(DomainError):
+    message = "Camp has ended for your batch, so matching is closed."
+
+
+class NotSwapped(DomainError):
+    message = "That item isn't marked as swapped."
