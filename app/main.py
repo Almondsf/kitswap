@@ -8,10 +8,10 @@ from fastapi.staticfiles import StaticFiles
 from slowapi.errors import RateLimitExceeded
 
 from app.background import start_startup_purge
-from app.config import get_settings
+from app.config import Settings, get_settings
 from app.logging_setup import install_redaction
 from app.rate_limit import limiter
-from app.routes import auth, join, user
+from app.routes import auth, join, seo, user
 from app.web import STATIC_DIR, security_middleware, templates
 
 
@@ -27,8 +27,9 @@ def rate_limited(request: Request, exc: Exception) -> Response:
     return templates.TemplateResponse(request, "pages/rate_limited.html", {}, status_code=429)
 
 
-def create_app() -> FastAPI:
-    docs_enabled = get_settings().env == "dev"
+def create_app(settings: Settings | None = None) -> FastAPI:
+    settings = settings or get_settings()
+    docs_enabled = settings.env == "dev"
     app = FastAPI(
         title="KitSwap",
         lifespan=lifespan,
@@ -36,6 +37,7 @@ def create_app() -> FastAPI:
         redoc_url=None,
         openapi_url="/openapi.json" if docs_enabled else None,
     )
+    app.state.settings = settings
     app.state.limiter = limiter
     app.add_exception_handler(RateLimitExceeded, rate_limited)
     app.middleware("http")(security_middleware)
@@ -43,6 +45,7 @@ def create_app() -> FastAPI:
     app.include_router(user.router)
     app.include_router(join.router)
     app.include_router(auth.router)
+    app.include_router(seo.router)
 
     @app.get("/health")
     def health() -> dict[str, str]:

@@ -9,9 +9,29 @@ from fastapi import Request, Response
 from fastapi.responses import HTMLResponse
 from fastapi.templating import Jinja2Templates
 
+from app.config import Settings
+
 APP_DIR = Path(__file__).resolve().parent
-templates = Jinja2Templates(directory=APP_DIR / "templates")
 STATIC_DIR = APP_DIR / "static"
+
+
+def app_settings(request: Request) -> Settings:
+    """The settings the app was created with (create_app stores them on app.state)."""
+    return request.app.state.settings
+
+
+def _site_context(request: Request) -> dict[str, object]:
+    """Values every page needs for search engines and link previews."""
+    settings = app_settings(request)
+    base_url = settings.public_base_url.rstrip("/")
+    return {
+        "site_base_url": base_url,
+        "site_indexable": settings.indexing_allowed,
+        "canonical_url": base_url + request.url.path,
+    }
+
+
+templates = Jinja2Templates(directory=APP_DIR / "templates", context_processors=[_site_context])
 
 COOKIE_NAME = "kitswap_session"
 # Matches app.services.auth.SESSION_LIFETIME; the server-side expiry is authoritative.
