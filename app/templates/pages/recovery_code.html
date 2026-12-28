@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}Your recovery code{% endblock %}
+{% block content %}
+<h1>Your recovery code</h1>
+<p class="code" aria-label="Recovery code">{{ code }}</p>
+<p>If you lose your link, your phone number and this code get you back in. It works <strong>once</strong>, and any older code has stopped working.</p>
+<p class="warn">You won't see this code again. Save it now.</p>
+<a class="button" href="{{ share_url }}" rel="noopener">Send link and code to myself on WhatsApp</a>
+<p class="aside"><a href="/u/{{ token }}">Back to my kit</a></p>
+{% endblock %}

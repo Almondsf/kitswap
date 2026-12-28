@@ -17,6 +17,8 @@ class EventType(StrEnum):
     match_shown = "match_shown"
     wa_click = "wa_click"
     swapped = "swapped"
+    recovered = "recovered"
+    recovery_failed = "recovery_failed"
 
 
 class Event(SQLModel, table=True):

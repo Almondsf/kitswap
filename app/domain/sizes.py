@@ -22,6 +22,14 @@ SIZE_LABELS: dict[Item, tuple[str, ...]] = {
     Item.canvas_shoes: _FOOTWEAR_LABELS,
 }
 
+ITEM_NAMES: dict[Item, str] = {
+    Item.khaki_trousers: "Khaki trousers",
+    Item.khaki_jacket: "Khaki jacket",
+    Item.crested_vest: "Crested vest",
+    Item.jungle_boots: "Jungle boots",
+    Item.canvas_shoes: "Canvas shoes",
+}
+
 # How many ordinal steps apart two sizes may be and still count as a fit.
 SIZE_TOLERANCE: dict[Item, int] = {
     Item.khaki_trousers: 0,

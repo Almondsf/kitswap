@@ -1,10 +1,46 @@
-"""App factory and router registration."""
+"""App factory: middleware, routers, static files, rate limiting."""
 
-from fastapi import FastAPI
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+
+from fastapi import FastAPI, Request, Response
+from fastapi.staticfiles import StaticFiles
+from slowapi.errors import RateLimitExceeded
+
+from app.config import get_settings
+from app.logging_setup import install_redaction
+from app.rate_limit import limiter
+from app.routes import join, recover, user
+from app.web import STATIC_DIR, security_middleware, templates
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+    # Uvicorn has configured logging by now, so its handlers exist to be filtered.
+    install_redaction()
+    yield
+
+
+def rate_limited(request: Request, exc: Exception) -> Response:
+    return templates.TemplateResponse(request, "pages/rate_limited.html", {}, status_code=429)
 
 
 def create_app() -> FastAPI:
-    app = FastAPI(title="KitSwap")
+    docs_enabled = get_settings().env == "dev"
+    app = FastAPI(
+        title="KitSwap",
+        lifespan=lifespan,
+        docs_url="/docs" if docs_enabled else None,
+        redoc_url=None,
+        openapi_url="/openapi.json" if docs_enabled else None,
+    )
+    app.state.limiter = limiter
+    app.add_exception_handler(RateLimitExceeded, rate_limited)
+    app.middleware("http")(security_middleware)
+    app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
+    app.include_router(user.router)
+    app.include_router(join.router)
+    app.include_router(recover.router)
 
     @app.get("/health")
     def health() -> dict[str, str]:
