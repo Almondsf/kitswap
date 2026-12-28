@@ -33,14 +33,15 @@ class Settings(BaseSettings):
     # is unset outside prod, emails are printed to the console instead of sent.
     smtp_host: str | None = None
     smtp_port: int = 587
-    smtp_username: str | None = None
+    smtp_user: str | None = None
     smtp_password: SecretStr | None = None
-    # A sender address verified in Brevo, e.g. "KitSwap <no-reply@yourdomain.ng>".
-    mail_from: str | None = None
+    # Sender address verified in Brevo (Senders & IP), and the name shown with it.
+    email_from: str | None = None
+    email_from_name: str = "KitSwap"
 
     @property
     def smtp_configured(self) -> bool:
-        return bool(self.smtp_host and self.smtp_username and self.smtp_password and self.mail_from)
+        return bool(self.smtp_host and self.smtp_user and self.smtp_password and self.email_from)
 
     @model_validator(mode="after")
     def _reject_insecure_production(self) -> Self:

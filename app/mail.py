@@ -10,6 +10,7 @@ import smtplib
 import sys
 from dataclasses import dataclass
 from email.message import EmailMessage
+from email.utils import formataddr
 from typing import Protocol
 
 from app.config import Settings, get_settings
@@ -35,10 +36,11 @@ class SmtpMailer:
 
     def send(self, email: OutgoingEmail) -> None:
         settings = self._settings
-        if not (settings.smtp_host and settings.smtp_username and settings.smtp_password):
+        if not (settings.smtp_host and settings.smtp_user and settings.smtp_password):
             raise RuntimeError("SMTP is not configured")
         message = EmailMessage()
-        message["From"] = settings.mail_from or settings.smtp_username
+        sender = settings.email_from or settings.smtp_user
+        message["From"] = formataddr((settings.email_from_name, sender))
         message["To"] = email.to
         message["Subject"] = email.subject
         message.set_content(email.body)
@@ -47,7 +49,7 @@ class SmtpMailer:
                 settings.smtp_host, settings.smtp_port, timeout=SMTP_TIMEOUT_SECONDS
             ) as smtp:
                 smtp.starttls()
-                smtp.login(settings.smtp_username, settings.smtp_password.get_secret_value())
+                smtp.login(settings.smtp_user, settings.smtp_password.get_secret_value())
                 smtp.send_message(message)
         except (smtplib.SMTPException, OSError) as error:
             # Type only: SMTP errors can echo addresses. Never log the recipient.

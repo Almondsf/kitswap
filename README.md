@@ -56,7 +56,7 @@ curl 127.0.0.1:8000/health
 
 1. Create a free account at brevo.com and verify a sender under **Senders & IP**.
 2. Under **SMTP & API**, create an SMTP key.
-3. In `.env`: `SMTP_HOST=smtp-relay.brevo.com`, `SMTP_PORT=587`, `SMTP_USERNAME` (your Brevo SMTP login), `SMTP_PASSWORD` (the key), `MAIL_FROM` (the verified sender).
+3. In `.env`: `SMTP_HOST=smtp-relay.brevo.com`, `SMTP_PORT=587`, `SMTP_USER` (your Brevo SMTP login), `SMTP_PASSWORD` (the key), `EMAIL_FROM` (the verified sender address) and optionally `EMAIL_FROM_NAME`.
 
 ## Check (all must pass before a change is done)
 

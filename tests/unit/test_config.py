@@ -33,9 +33,9 @@ PROD_OK: dict[str, str | None] = {
     "rate_limit_storage_uri": "redis://cache:6379/0",
     "public_base_url": "https://kitswap.ng",
     "smtp_host": "smtp-relay.brevo.com",
-    "smtp_username": "user@example.com",
+    "smtp_user": "user@example.com",
     "smtp_password": "smtp-key",
-    "mail_from": "KitSwap <no-reply@kitswap.ng>",
+    "email_from": "no-reply@kitswap.ng",
 }
 
 
