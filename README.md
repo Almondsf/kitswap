@@ -91,6 +91,42 @@ uv run pytest   # reads .env.test, not .env; wipes and rebuilds the local *_test
 uv run pip-audit  # known vulnerabilities in installed dependencies
 ```
 
+## Deploying a test (staging) copy to Fly.io + Neon
+
+The app runs on Fly.io (sleeps when idle) with a free Neon Postgres database.
+`ENV=staging` keeps every production safeguard except it allows in-memory rate limits,
+which is fine for a single machine. `fly.toml` holds no secrets.
+
+1. **Neon:** create a project in London or Frankfurt and copy the **direct**
+   connection string (hostname without `-pooler`). Neon's `postgresql://` URLs work as-is.
+2. **Fly app:** pick a name, then put it and the region (`lhr` for London, `fra` for
+   Frankfurt, matching Neon) into `fly.toml` in place of the `REPLACE_WITH_...` values:
+   ```bash
+   fly apps create <app-name>
+   ```
+3. **Secrets** (never in git; typed into your own terminal):
+   ```bash
+   fly secrets set DATABASE_URL='<neon direct url>' \
+     SECRET_KEY="$(python -c 'import secrets; print(secrets.token_urlsafe(32))')" \
+     SMTP_USER='<brevo smtp login>' SMTP_PASSWORD='<brevo smtp key>' EMAIL_FROM='<verified sender>' \
+     --stage
+   ```
+4. **Deploy** (builds remotely, runs migrations first, then starts the app):
+   ```bash
+   fly deploy
+   ```
+5. **Reference data**, once:
+   ```bash
+   fly ssh console -C "python -m scripts.seed"
+   fly ssh console -C "python -m scripts.add_cohort 2027 A 1 2027-01-14 2027-02-03"
+   ```
+6. **Daily phone deletion** (a scheduled machine; re-run after deploys so it uses the
+   latest image):
+   ```bash
+   fly machine run <image from `fly releases --image`> --schedule daily \
+     --command "python -m scripts.purge_phones" --region <region> --vm-memory 256
+   ```
+
 ## Upgrading dependencies
 
 `uv.lock` is the single source of truth. To upgrade deliberately:

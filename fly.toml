@@ -1,0 +1,40 @@
+# Fly.io config for the KitSwap test (staging) deployment.
+# Public repo: no secrets or personal data here. Those are set with `fly secrets set`:
+#   DATABASE_URL, SECRET_KEY, SMTP_USER, SMTP_PASSWORD, EMAIL_FROM
+app = "REPLACE_WITH_APP_NAME"
+primary_region = "REPLACE_WITH_REGION"
+
+[build]
+
+[deploy]
+  # Runs on a temporary machine before each release; a failed migration stops the deploy.
+  release_command = "alembic upgrade head"
+
+[env]
+  ENV = "staging"
+  TRUST_FLY_CLIENT_IP = "true"
+  PUBLIC_BASE_URL = "https://REPLACE_WITH_APP_NAME.fly.dev"
+  SMTP_HOST = "smtp-relay.brevo.com"
+  SMTP_PORT = "587"
+  EMAIL_FROM_NAME = "KitSwap"
+
+[http_service]
+  internal_port = 8080
+  force_https = true
+  # Sleep when idle, wake on the next request: near-zero cost for a test app.
+  auto_stop_machines = "stop"
+  auto_start_machines = true
+  min_machines_running = 0
+
+  [[http_service.checks]]
+    grace_period = "10s"
+    interval = "30s"
+    method = "GET"
+    path = "/health"
+    timeout = "5s"
+
+[[vm]]
+  # 512 MB: Argon2 password hashing uses ~64 MB per concurrent login.
+  memory = "512mb"
+  cpu_kind = "shared"
+  cpus = 1
