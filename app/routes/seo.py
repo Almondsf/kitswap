@@ -7,7 +7,7 @@ from app.web import app_settings
 
 router = APIRouter()
 
-PUBLIC_PAGES = ("/join", "/login")
+PUBLIC_PAGES = ("/", "/join", "/login")
 PRIVATE_PREFIXES = ("/me", "/reset-password", "/forgot-password", "/logout")
 
 
@@ -19,7 +19,7 @@ def robots_txt(request: Request) -> str:
         return "User-agent: *\nDisallow: /\n"
     base_url = settings.public_base_url.rstrip("/")
     lines = ["User-agent: *"]
-    lines += [f"Allow: {page}" for page in PUBLIC_PAGES]
+    lines += [f"Allow: {page}" for page in PUBLIC_PAGES if page != "/"]
     lines += [f"Disallow: {prefix}" for prefix in PRIVATE_PREFIXES]
     lines += ["", f"Sitemap: {base_url}/sitemap.xml"]
     return "\n".join(lines) + "\n"

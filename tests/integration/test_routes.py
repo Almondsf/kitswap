@@ -75,10 +75,13 @@ def text_of(response_text: str) -> str:
 # --- signup ---
 
 
-def test_home_sends_visitors_to_join_and_members_to_their_page(
+def test_home_welcomes_visitors_and_sends_members_to_their_page(
     client: TestClient, camp_id_and_open_cohort_id: tuple[int, int]
 ) -> None:
-    assert client.get("/").headers["location"] == "/join"
+    welcome = client.get("/")
+    assert welcome.status_code == 200
+    assert 'href="/join"' in welcome.text
+    assert "How it works" in welcome.text
     sign_up(client, camp_id_and_open_cohort_id)
     assert client.get("/").headers["location"] == "/me"
 

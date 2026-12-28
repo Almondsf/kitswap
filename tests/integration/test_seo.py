@@ -76,6 +76,7 @@ def test_sitemap_lists_public_pages(indexable: TestClient) -> None:
     sitemap = indexable.get("/sitemap.xml")
     assert sitemap.headers["content-type"].startswith("application/xml")
     assert "<loc>https://kitswap.ng/join</loc>" in sitemap.text
+    assert "<loc>https://kitswap.ng/</loc>" in sitemap.text
     assert "/me" not in sitemap.text
 
 

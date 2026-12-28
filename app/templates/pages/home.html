@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}Wrong kit size? Swap it{% endblock %}
+{% block description %}Got the wrong size NYSC kit at orientation camp? KitSwap matches you with corps members in your camp, batch and stream who have your size, so you can swap on WhatsApp.{% endblock %}
+{% block content %}
+<section class="hero">
+  <span class="eyebrow">For NYSC corps members</span>
+  <h1>Wrong kit size? <em>Swap it</em> in minutes.</h1>
+  <p class="lead">Your jungle boots too tight? Khaki too big? Someone in your camp has the opposite problem. KitSwap finds them for you.</p>
+  <a class="button" href="/join">Get started</a>
+  <a class="button secondary" href="/login">I already have an account</a>
+</section>
+
+<section class="card" aria-labelledby="how">
+  <h2 id="how">How it works</h2>
+  <ol class="steps">
+    <li><strong>Before camp</strong><span class="muted">Sign up with your real sizes. Takes about a minute.</span></li>
+    <li><strong>In camp</strong><span class="muted">Enter the sizes you were given, or tap "It fits".</span></li>
+    <li><strong>Swap</strong><span class="muted">See who in your camp, batch and stream has your size, and chat on WhatsApp.</span></li>
+  </ol>
+</section>
+
+<section class="card" aria-labelledby="privacy">
+  <h2 id="privacy">Your number stays private</h2>
+  <p class="promise"><span class="dot" aria-hidden="true"></span><span>Only people you actually match with can reach you, and only through WhatsApp.</span></p>
+  <p class="promise"><span class="dot" aria-hidden="true"></span><span>We delete your phone number 30 days after camp ends.</span></p>
+  <p class="promise"><span class="dot" aria-hidden="true"></span><span>No names, no state code, no platoon. Just your sizes.</span></p>
+</section>
+{% endblock %}

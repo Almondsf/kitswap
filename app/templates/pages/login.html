@@ -1,11 +1,13 @@
 {% extends "base.html" %}
 {% block title %}Log in{% endblock %}
 {% block description %}Log in to KitSwap to see who you can swap your NYSC kit with.{% endblock %}
+{% block nav %}<a class="nav-link" href="/join">Sign up</a>{% endblock %}
 {% block content %}
-<h1>Log in</h1>
+<h1>Welcome back</h1>
+<p class="lead">Log in to see your kit and your matches.</p>
 {% if reset_done %}<p class="notice" role="status">Password changed. Log in with your new password.</p>{% endif %}
 {% if error %}<p class="alert" role="alert">{{ error.message }}</p>{% endif %}
-<form method="post" action="/login" novalidate>
+<form method="post" action="/login" novalidate class="card">
   <div class="field">
     <label for="email">Email</label>
     <input id="email" name="email" type="email" inputmode="email" autocomplete="email" value="{{ email }}">
@@ -15,7 +17,7 @@
     <input id="password" name="password" type="password" autocomplete="current-password">
   </div>
   <button type="submit">Log in</button>
+  <a class="button ghost" href="/forgot-password">Forgot your password?</a>
 </form>
-<p class="aside"><a href="/forgot-password">Forgot your password?</a></p>
-<p class="aside">New here? <a href="/join">Sign up</a></p>
+<p class="center muted">New here? <a href="/join">Create an account</a></p>
 {% endblock %}

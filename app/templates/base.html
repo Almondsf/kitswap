@@ -22,12 +22,16 @@
 <body>
 <header class="top">
   <a href="/" class="logo" aria-label="KitSwap home">
-    <svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><rect width="28" height="28" rx="6" fill="#1f6f43"/><path d="M8 11h10l-3-3M20 17H10l3 3" stroke="#fff" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <svg width="32" height="32" viewBox="0 0 28 28" aria-hidden="true"><rect width="28" height="28" rx="8"/><path d="M8 11h10l-3-3M20 17H10l3 3" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
     <span>KitSwap</span>
   </a>
+  {% block nav %}{% if has_session_cookie %}<a class="nav-link" href="/me">My kit</a>{% else %}<a class="nav-link" href="/login">Log in</a>{% endif %}{% endblock %}
 </header>
 <main>
 {% block content %}{% endblock %}
 </main>
+<footer class="foot">
+  <p>KitSwap is built by corps members, for corps members. Not affiliated with NYSC.</p>
+</footer>
 </body>
 </html>

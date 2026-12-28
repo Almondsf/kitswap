@@ -27,10 +27,12 @@ TO_LOGIN = "/login"
 TO_ME = "/me"
 
 
-@router.get("/")
-def home(user_id: CurrentUserId) -> Response:
-    """Members land on their own page; everyone else on sign-up."""
-    return _redirect(TO_ME if user_id is not None else "/join")
+@router.get("/", response_class=HTMLResponse)
+def home(request: Request, user_id: CurrentUserId) -> Response:
+    """Members go straight to their kit; visitors get the welcome page."""
+    if user_id is not None:
+        return _redirect(TO_ME)
+    return templates.TemplateResponse(request, "pages/home.html", {})
 
 
 @router.get("/me", response_class=HTMLResponse)
