@@ -46,10 +46,17 @@ curl 127.0.0.1:8000/health
 
 | URL | What it does |
 |---|---|
-| `/join` | Sign up: phone, camp, batch, real sizes (any item may be skipped, at least one required) |
-| `/u/{token}` | The user's own page; the token is their login, also kept in a cookie |
-| `POST /u/{token}/recovery-code` | Shows a fresh one-time recovery code and a WhatsApp self-send button |
-| `/recover` | Phone + recovery code issues a new link; the old one stops working |
+| `/join` | Sign up: phone, email, password, camp, batch, real sizes (skip any item, at least one required). Logs you in. |
+| `/login`, `POST /logout` | Email + password login; the session cookie lasts 30 days |
+| `/me` | Your kit page (login required) |
+| `/forgot-password` | Emails a single-use reset link (1 hour). In dev without SMTP, the email is printed in the server console. |
+| `/reset-password?token=…` | Choose a new password; logs out every other device |
+
+## Email (Brevo)
+
+1. Create a free account at brevo.com and verify a sender under **Senders & IP**.
+2. Under **SMTP & API**, create an SMTP key.
+3. In `.env`: `SMTP_HOST=smtp-relay.brevo.com`, `SMTP_PORT=587`, `SMTP_USER` (your Brevo SMTP login), `SMTP_PASSWORD` (the key), `EMAIL_FROM` (the verified sender address) and optionally `EMAIL_FROM_NAME`.
 
 ## Check (all must pass before a change is done)
 

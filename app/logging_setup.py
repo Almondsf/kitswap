@@ -1,22 +1,29 @@
-"""Log redaction: tokens and phone numbers never reach log output.
+"""Log redaction: reset tokens, phone numbers and email addresses never reach log output.
 
-Uvicorn's access log prints request paths, and /u/{token} paths carry the token.
-The filter rewrites each record's final message, so it covers format args too.
+Uvicorn's access log prints request paths, and reset links carry `?token=`. The
+filter rewrites each record's final message, so it covers format args too.
 """
 
 import logging
 import re
 
-TOKEN_PATH = re.compile(r"/u/[A-Za-z0-9_-]+")
+TOKEN_PARAM = re.compile(r"(token=)[^&\s\"']+")
+EMAIL = re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+")
 # E.164 (+234...), international without +, and local 0-prefixed Nigerian numbers.
 PHONE = re.compile(r"(?<!\d)(?:\+?\d{12,15}|0\d{10})(?!\d)")
 LOGGERS_TO_GUARD = ("", "uvicorn", "uvicorn.access", "uvicorn.error", "fastapi")
 
 
+def redact(message: str) -> str:
+    message = TOKEN_PARAM.sub(r"\1<redacted>", message)
+    message = EMAIL.sub("<email>", message)
+    return PHONE.sub("<phone>", message)
+
+
 class RedactingFilter(logging.Filter):
     def filter(self, record: logging.LogRecord) -> bool:
         message = record.getMessage()
-        redacted = PHONE.sub("<phone>", TOKEN_PATH.sub("/u/<redacted>", message))
+        redacted = redact(message)
         if redacted != message:
             record.msg = redacted
             record.args = ()

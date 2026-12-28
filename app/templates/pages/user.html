@@ -1,8 +1,7 @@
 {% extends "base.html" %}
 {% block title %}Your kit{% endblock %}
 {% block content %}
-{% if welcome %}<p class="notice" role="status">You're signed up. Save your link below so you can get back here.</p>{% endif %}
-{% if recovered %}<p class="notice" role="status">Welcome back. Your old link no longer works; save this new one.</p>{% endif %}
+{% if welcome %}<p class="notice" role="status">You're signed up. Log in with your email and password whenever you come back.</p>{% endif %}
 
 <h1>Your kit</h1>
 <p class="meta">{{ page.camp_name }} · {{ page.cohort_name }}</p>
@@ -18,23 +17,7 @@
 </ul>
 <p class="hint">In camp you'll enter the sizes you were given here, and we'll show you who to swap with.</p>
 
-<section class="box">
-  <h2>Save your link</h2>
-  <p>This link is your login. Anyone with it can see your page, so keep it private.</p>
-  <label for="link">Your link</label>
-  <input id="link" type="text" value="{{ link }}" readonly>
-  <a class="button secondary" href="{{ share_url }}" rel="noopener">Send it to myself on WhatsApp</a>
-</section>
-
-<section class="box">
-  <h2>Recovery code</h2>
-  {% if page.has_recovery_code %}
-  <p>You have a recovery code. Lost it? Make a new one (the old one stops working).</p>
-  {% else %}
-  <p class="warn">You don't have a recovery code yet. Without it, a lost link can't be recovered.</p>
-  {% endif %}
-  <form method="post" action="/u/{{ token }}/recovery-code">
-    <button type="submit">{% if page.has_recovery_code %}Make a new recovery code{% else %}Create my recovery code{% endif %}</button>
-  </form>
-</section>
+<form method="post" action="/logout" class="logout">
+  <button type="submit" class="secondary">Log out</button>
+</form>
 {% endblock %}

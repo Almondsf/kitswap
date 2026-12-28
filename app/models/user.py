@@ -7,7 +7,7 @@ from app.models._types import utc_now
 
 
 class User(SQLModel, table=True):
-    """A corps member. Only phone, camp, cohort (and kit sizes) are collected.
+    """A corps member: phone, email, camp, cohort (and kit sizes). Nothing else.
 
     The table name `user` is reserved in Postgres; SQLAlchemy quotes it, but raw SQL
     must write "user".
@@ -21,11 +21,10 @@ class User(SQLModel, table=True):
     )
 
     id: int | None = Field(default=None, primary_key=True)
-    # HMAC-SHA256 of the identity token (app.domain.credentials.keyed_hash).
-    # The token itself is never stored. Never log either.
-    token_hash: str = Field(unique=True, max_length=64)
-    # HMAC of the current one-time recovery code; None until the user creates one.
-    recovery_code_hash: str | None = Field(default=None, max_length=64)
+    # Lower-cased (app.domain.email.normalize_email), one account per email. Never log it.
+    email: str = Field(unique=True, max_length=254)
+    # Argon2id hash (app.domain.passwords). The password itself is never stored.
+    password_hash: str = Field(max_length=255)
     # E.164. Nullable because it is purged 30 days after camp ends. Never log it.
     phone: str | None = Field(default=None, max_length=20)
     camp_id: int = Field(foreign_key="camp.id")

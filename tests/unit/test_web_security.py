@@ -34,14 +34,12 @@ def _redact(message: str, *args: object) -> str:
     return record.getMessage()
 
 
-def test_redacts_token_paths_like_uvicorn_access_logs() -> None:
-    line = _redact('%s - "%s %s HTTP/%s" %d', "1.2.3.4", "GET", "/u/AbC_dEf-123xyz", "1.1", 200)
-    assert "AbC_dEf-123xyz" not in line
-    assert "/u/<redacted>" in line
-
-
-def test_redacts_token_in_recovery_code_path() -> None:
-    assert "secrettoken" not in _redact("POST /u/secrettoken/recovery-code")
+def test_redacts_reset_tokens_like_uvicorn_access_logs() -> None:
+    line = _redact(
+        '%s - "%s %s HTTP/%s" %d', "1.2.3.4", "GET", "/reset-password?token=AbC_dEf-123", "1.1", 200
+    )
+    assert "AbC_dEf-123" not in line
+    assert "/reset-password?token=<redacted>" in line
 
 
 @pytest.mark.parametrize("phone", ["+2348031234567", "2348031234567", "08031234567"])
@@ -49,6 +47,13 @@ def test_redacts_phone_numbers(phone: str) -> None:
     line = _redact("lookup for %s failed", phone)
     assert phone not in line
     assert "<phone>" in line
+
+
+@pytest.mark.parametrize("email", ["ada@example.com", "Ada.Lovelace+kit@mail.co.uk"])
+def test_redacts_email_addresses(email: str) -> None:
+    line = _redact("smtp refused %s", email)
+    assert email not in line
+    assert "<email>" in line
 
 
 def test_leaves_ordinary_messages_alone() -> None:

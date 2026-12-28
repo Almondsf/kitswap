@@ -17,14 +17,16 @@ class EventType(StrEnum):
     match_shown = "match_shown"
     wa_click = "wa_click"
     swapped = "swapped"
-    recovered = "recovered"
-    recovery_failed = "recovery_failed"
+    login = "login"
+    login_failed = "login_failed"
+    password_reset_requested = "password_reset_requested"
+    password_reset = "password_reset"
 
 
 class Event(SQLModel, table=True):
     """Append-only log of user-visible actions; metrics are computed from it.
 
-    Payloads must never contain phone numbers or tokens.
+    Payloads must never contain phone numbers, emails, passwords or tokens.
     """
 
     __table_args__ = (Index("ix_event_type_created_at", "type", "created_at"),)

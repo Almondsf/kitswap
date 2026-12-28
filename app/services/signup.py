@@ -3,14 +3,15 @@
 import logging
 from collections.abc import Mapping
 from dataclasses import dataclass
-from datetime import date
+from datetime import date, datetime
 
 from sqlalchemy.exc import IntegrityError
 from sqlmodel import Session, col, select
 
-from app.domain.credentials import new_token
+from app.domain.email import normalize_email
 from app.domain.errors import (
     CohortClosed,
+    EmailAlreadyRegistered,
     InvalidSize,
     NoItemsGiven,
     PhoneAlreadyRegistered,
@@ -18,15 +19,17 @@ from app.domain.errors import (
     UnknownCohort,
 )
 from app.domain.kit import Item
+from app.domain.passwords import hash_password, validate_password
 from app.domain.phone import normalize_phone
 from app.domain.sizes import ITEM_NAMES, SIZE_LABELS, is_valid_size
 from app.models import Camp, Cohort, EventType, Kit, User
+from app.services.auth import start_session
 from app.services.events import record_event
-from app.services.identity import hash_secret
 
 logger = logging.getLogger(__name__)
 
 PHONE_UNIQUE_CONSTRAINT = "uq_user_cohort_id_phone"
+EMAIL_UNIQUE_CONSTRAINT = "uq_user_email"
 
 
 @dataclass(frozen=True)
@@ -52,6 +55,8 @@ class JoinOptions:
 @dataclass(frozen=True)
 class JoinRequest:
     phone: str
+    email: str
+    password: str
     camp_id: int | None
     cohort_id: int | None
     sizes: Mapping[Item, int | None]  # None = item skipped
@@ -60,7 +65,7 @@ class JoinRequest:
 @dataclass(frozen=True)
 class JoinResult:
     user_id: int
-    token: str  # shown to the user once via redirect/cookie; never stored or logged
+    session_token: str  # goes into the login cookie; never stored or logged
 
 
 def list_join_options(session: Session, today: date) -> JoinOptions:
@@ -75,25 +80,35 @@ def list_join_options(session: Session, today: date) -> JoinOptions:
     )
 
 
-def join(session: Session, request: JoinRequest, today: date) -> JoinResult:
+def join(session: Session, request: JoinRequest, now: datetime) -> JoinResult:
     phone = normalize_phone(request.phone)
+    email = normalize_email(request.email)
+    validate_password(request.password)
     camp_id = _require_camp(session, request.camp_id)
-    cohort_id = _require_open_cohort(session, request.cohort_id, today)
+    cohort_id = _require_open_cohort(session, request.cohort_id, now.date())
     sizes = _chosen_sizes(request.sizes)
     if _phone_taken(session, cohort_id, phone):
         raise PhoneAlreadyRegistered()
+    if _email_taken(session, email):
+        raise EmailAlreadyRegistered()
 
-    token = new_token()
-    user = User(token_hash=hash_secret(token), phone=phone, camp_id=camp_id, cohort_id=cohort_id)
+    user = User(
+        email=email,
+        password_hash=hash_password(request.password),
+        phone=phone,
+        camp_id=camp_id,
+        cohort_id=cohort_id,
+    )
     session.add(user)
     _flush_user(session)
     assert user.id is not None
     for item, size in sizes.items():
         session.add(Kit(user_id=user.id, item=item, actual_size=size))
+    session_token = start_session(session, user.id, now)
     record_event(session, user.id, EventType.signup, {"items": len(sizes)})
     session.commit()
     logger.info("signup user_id=%s items=%s", user.id, len(sizes))
-    return JoinResult(user_id=user.id, token=token)
+    return JoinResult(user_id=user.id, session_token=session_token)
 
 
 def _require_camp(session: Session, camp_id: int | None) -> int:
@@ -132,12 +147,18 @@ def _phone_taken(session: Session, cohort_id: int, phone: str) -> bool:
     return existing is not None
 
 
+def _email_taken(session: Session, email: str) -> bool:
+    return session.exec(select(User.id).where(User.email == email)).first() is not None
+
+
 def _flush_user(session: Session) -> None:
-    """Insert the user now; a concurrent signup for the same phone loses here."""
+    """Insert the user now; a concurrent duplicate signup loses here."""
     try:
         session.flush()
     except IntegrityError as error:
         session.rollback()
         if PHONE_UNIQUE_CONSTRAINT in str(error.orig):
             raise PhoneAlreadyRegistered() from error
+        if EMAIL_UNIQUE_CONSTRAINT in str(error.orig):
+            raise EmailAlreadyRegistered() from error
         raise

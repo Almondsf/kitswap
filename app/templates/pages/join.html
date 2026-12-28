@@ -17,6 +17,25 @@
     <p class="hint">Only people you match with can see it.</p>
   </div>
 
+  {% set field_error = error.message if error and error.field == "email" else None %}
+  <div class="field">
+    <label for="email">Email</label>
+    <input id="email" name="email" type="email" inputmode="email" autocomplete="email"
+           placeholder="name@gmail.com" value="{{ values.email or '' }}"
+           {% if field_error %}aria-invalid="true" aria-describedby="email-error"{% endif %}>
+    {% if field_error %}<p class="error" id="email-error">{{ field_error }}</p>{% endif %}
+    <p class="hint">You'll log in with it, and we'll use it if you forget your password.</p>
+  </div>
+
+  {% set field_error = error.message if error and error.field == "password" else None %}
+  <div class="field">
+    <label for="password">Password</label>
+    <input id="password" name="password" type="password" autocomplete="new-password"
+           {% if field_error %}aria-invalid="true" aria-describedby="password-error"{% else %}aria-describedby="password-hint"{% endif %}>
+    {% if field_error %}<p class="error" id="password-error">{{ field_error }}</p>{% endif %}
+    <p class="hint" id="password-hint">At least 8 characters.</p>
+  </div>
+
   {% set field_error = error.message if error and error.field == "camp_id" else None %}
   <div class="field">
     <label for="camp_id">Camp</label>
@@ -62,5 +81,5 @@
 
   <button type="submit">Sign up</button>
 </form>
-<p class="aside">Already signed up? <a href="/recover">Lost your link?</a></p>
+<p class="aside">Already signed up? <a href="/login">Log in</a></p>
 {% endblock %}

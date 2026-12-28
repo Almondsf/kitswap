@@ -53,17 +53,19 @@ tests/integration/ # services and routes against real Postgres
 - A match is mutual: their received ≈ my actual **and** my received ≈ their actual, within the item's tolerance (`SIZE_TOLERANCE` in `sizes.py`: boots/shoes 1, clothing 0).
 - Sort exact matches first. No reservation or locking: the first person to mark "swapped" wins.
 - Kit status values: `pending | fits | open | swapped`.
-- Do not collect platoon, name, email or state code. Phone, camp, cohort and sizes only.
+- Do not collect platoon, name or state code. Phone, email, camp, cohort and sizes only.
 - At signup any item may be skipped (no kit row), but at least one item is required.
 
 ## Identity and privacy
-- No user-chosen passwords, no OTP. Identity is a random `token` (`secrets.token_urlsafe(16)`) in the URL `/u/{token}` and in a long-lived HttpOnly, Secure, SameSite=Lax cookie. The database stores only an HMAC-SHA256 of the token (keyed with `SECRET_KEY`), never the token.
-- Recovery: a system-generated, one-time recovery code (`KS-XXXX-XXXX`, stored only as an HMAC) plus the phone number issues a new token and invalidates the old one. 5 failed attempts per account per hour lock recovery. Failure messages never reveal whether a phone number exists.
-- One phone number per cohort. A duplicate signup is rejected without revealing or reusing the existing account.
+- Login is email + password; no OTP. Passwords: 8-128 characters, no composition rules, stored only as Argon2id hashes (`app/domain/passwords.py`). Emails are lower-cased and unique.
+- A login creates a session: a random token in an HttpOnly, Secure, SameSite=Lax cookie (`kitswap_session`, 30 days). The database stores only an HMAC-SHA256 of it (keyed with `SECRET_KEY`), so sessions can be revoked (logout, password reset).
+- 5 failed logins per account in 15 minutes lock that account for 15 minutes. Login failures never reveal whether an email has an account; neither does "forgot password".
+- Password reset: an emailed single-use link, valid 1 hour, stored only as an HMAC. Requesting one cancels older links; at most 3 per account per hour. Resetting ends every session. Emails are sent via SMTP (Brevo) as a background task after the response.
+- One phone number per cohort and one account per email. A duplicate signup is rejected without revealing or reusing the existing account.
 - Normalise phone numbers to E.164 (`+234…`) on input with the `phonenumbers` library.
 - Show a phone number only to a user who matches it and has an open item themselves. No listing or search endpoints that expose phone numbers.
-- **Never log phone numbers or tokens.** Log user IDs.
-- Rate-limit match and join endpoints (slowapi).
+- **Never log phone numbers, emails, passwords or tokens.** Log user IDs. `app/logging_setup.py` redacts them from all log output as a backstop.
+- Rate-limit match, join, login and password-reset endpoints (slowapi).
 - Phone numbers are purged 30 days after the cohort's `camp_ends`.
 
 ## Frontend constraints
@@ -78,7 +80,7 @@ Users are on cheap Android phones, poor camp networks, paid phone charging.
 - Store and compare times in UTC (`datetime.now(UTC)`). Convert to Africa/Lagos only in templates.
 - Use SQLAlchemy/SQLModel expressions; raw SQL only through `text()` with bound parameters, never f-strings.
 - Raise domain exceptions in services; map them to HTTP responses in routes.
-- Every user-visible action writes an `Event` row (`signup`, `received`, `match_shown`, `wa_click`, `swapped`, `recovered`, `recovery_failed`). Metrics depend on it.
+- Every user-visible action writes an `Event` row (`signup`, `received`, `match_shown`, `wa_click`, `swapped`, `login`, `login_failed`, `password_reset_requested`, `password_reset`). Metrics depend on it.
 - Keep functions short and names explicit. No clever one-liners in matching code.
 
 ## Testing

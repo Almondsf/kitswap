@@ -1,7 +1,7 @@
 """Domain exceptions. Services raise these; the HTTP layer maps them to responses.
 
 `message` is shown to the user, so it is plain language and never echoes input
-(which could be a phone number or a recovery code). `field` names the form field
+(which could be a phone number, email or password). `field` names the form field
 it belongs to, or None for errors about the whole request.
 """
 
@@ -23,10 +23,22 @@ class InvalidPhone(DomainError):
 
 class PhoneAlreadyRegistered(DomainError):
     field = "phone"
-    message = (
-        "This number is already signed up for this cohort. "
-        "Open your KitSwap link, or use 'Lost your link?'."
-    )
+    message = "This number is already signed up for this batch. Log in instead."
+
+
+class InvalidEmail(DomainError):
+    field = "email"
+    message = "Enter a valid email address, e.g. name@gmail.com."
+
+
+class EmailAlreadyRegistered(DomainError):
+    field = "email"
+    message = "This email already has an account. Log in instead."
+
+
+class WeakPassword(DomainError):
+    field = "password"
+    message = "Use a password of at least 8 characters."
 
 
 class UnknownCamp(DomainError):
@@ -54,19 +66,18 @@ class NoItemsGiven(DomainError):
     message = "Pick your size for at least one item."
 
 
-class InvalidRecoveryCode(DomainError):
-    field = "code"
-    message = "That doesn't look like a recovery code. It looks like KS-XXXX-XXXX."
+class LoginFailed(DomainError):
+    # Deliberately identical whether the email is unknown or the password is wrong.
+    message = "That email and password don't match."
 
 
-class RecoveryFailed(DomainError):
-    # Deliberately identical whether the phone is unknown or the code is wrong.
-    message = "That phone number and recovery code don't match."
+class LoginLocked(DomainError):
+    message = "Too many wrong attempts. Try again in 15 minutes, or reset your password."
 
 
-class RecoveryLocked(DomainError):
-    message = "Too many wrong attempts. Try again in an hour."
+class InvalidResetLink(DomainError):
+    message = "This reset link has expired or was already used. Request a new one."
 
 
-class UnknownToken(DomainError):
-    message = "This link isn't valid. It may have been replaced by a recovery."
+class NotLoggedIn(DomainError):
+    message = "Please log in."
