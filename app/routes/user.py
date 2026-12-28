@@ -55,7 +55,11 @@ def submit_received(
         return _redirect(TO_LOGIN)
     ordinal = _ordinal(received_size)
     return _act(
-        request, session, user_id, lambda: set_received(session, user_id, item, ordinal, _now())
+        request,
+        session,
+        user_id,
+        item,
+        lambda: set_received(session, user_id, item, ordinal, _now()),
     )
 
 
@@ -66,7 +70,7 @@ def submit_fits(
 ) -> Response:
     if user_id is None:
         return _redirect(TO_LOGIN)
-    return _act(request, session, user_id, lambda: mark_fits(session, user_id, item, _now()))
+    return _act(request, session, user_id, item, lambda: mark_fits(session, user_id, item, _now()))
 
 
 @router.post("/me/kits")
@@ -87,6 +91,7 @@ def submit_add_item(
         request,
         session,
         user_id,
+        item,
         lambda: add_item(
             session, user_id, item, actual_size=actual, received_size=received, now=_now()
         ),
@@ -123,7 +128,11 @@ def submit_swapped(
         return _redirect(TO_LOGIN)
     their_id = _ordinal(their_kit_id)
     return _act(
-        request, session, user_id, lambda: mark_swapped(session, user_id, item, their_id, _now())
+        request,
+        session,
+        user_id,
+        item,
+        lambda: mark_swapped(session, user_id, item, their_id, _now()),
     )
 
 
@@ -134,19 +143,28 @@ def submit_reopen(
 ) -> Response:
     if user_id is None:
         return _redirect(TO_LOGIN)
-    return _act(request, session, user_id, lambda: reopen_swap(session, user_id, item, _now()))
+    return _act(
+        request, session, user_id, item, lambda: reopen_swap(session, user_id, item, _now())
+    )
 
 
 # --- helpers ---
 
 
-def _act(request: Request, session: Session, user_id: int, action: Callable[[], None]) -> Response:
-    """Run one service call; redirect back on success, re-render with the error otherwise."""
+def _act(
+    request: Request, session: Session, user_id: int, item: Item, action: Callable[[], None]
+) -> Response:
+    """Run one service call; on success redirect back to that item's card.
+
+    The #kit-<item> fragment makes the browser scroll to the card the user just
+    changed instead of the top of the page: the no-JavaScript alternative to HTMX.
+    On error, re-render /me with the message (shown at the top).
+    """
     try:
         action()
     except DomainError as error:
         return _render_me(request, session, user_id, error=error, status_code=400)
-    return _redirect(TO_ME)
+    return _redirect(f"{TO_ME}#kit-{item.value}")
 
 
 def _render_me(

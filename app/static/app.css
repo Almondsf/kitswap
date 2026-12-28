@@ -160,6 +160,8 @@ button:focus-visible, .button:focus-visible, .nav-link:focus-visible, a:focus-vi
 /* Kit page */
 .summary { display: flex; gap: 0.5rem; flex-wrap: wrap; margin: 0.75rem 0 0.25rem; }
 .chip { display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.3rem 0.75rem; border-radius: 999px; background: var(--surface); border: 1px solid var(--line); font-size: 0.85rem; font-weight: 650; }
+/* Jump-back target: keep the card's heading clear of the sticky header. */
+[id^="kit-"] { scroll-margin-top: 5.5rem; }
 .kit-head { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; }
 .pill { flex: none; padding: 0.25rem 0.7rem; border-radius: 999px; font-size: 0.8rem; font-weight: 750; white-space: nowrap; }
 .pill-pending { background: var(--surface-2); color: var(--muted); }
