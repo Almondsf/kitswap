@@ -7,6 +7,7 @@ from fastapi import FastAPI, Request, Response
 from fastapi.staticfiles import StaticFiles
 from slowapi.errors import RateLimitExceeded
 
+from app.background import start_startup_purge
 from app.config import get_settings
 from app.logging_setup import install_redaction
 from app.rate_limit import limiter
@@ -18,6 +19,7 @@ from app.web import STATIC_DIR, security_middleware, templates
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     # Uvicorn has configured logging by now, so its handlers exist to be filtered.
     install_redaction()
+    start_startup_purge(enabled=get_settings().purge_phones_on_startup)
     yield
 
 

@@ -9,6 +9,9 @@ primary_region = "fra"  # Frankfurt, next to the Neon database (eu-central-1)
 [env]
   ENV = "staging"
   TRUST_FLY_CLIENT_IP = "true"
+  # No separate scheduled machine (free plan: 3 machines per organisation); the app
+  # deletes expired phone numbers itself each time it starts.
+  PURGE_PHONES_ON_STARTUP = "true"
   PUBLIC_BASE_URL = "https://kitswap.fly.dev"
   SMTP_HOST = "smtp-relay.brevo.com"
   SMTP_PORT = "587"

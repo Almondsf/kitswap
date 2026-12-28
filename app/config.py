@@ -37,6 +37,9 @@ class Settings(BaseSettings):
     # Behind Fly.io's proxy every request comes from the proxy; the real visitor IP is
     # in the Fly-Client-IP header. Only enable when the app is reachable solely via Fly.
     trust_fly_client_ip: bool = False
+    # Run the 30-day phone deletion in the background each time the app starts
+    # (app/background.py). For hosts without a separate scheduled job.
+    purge_phones_on_startup: bool = False
     # Seconds to wait for a database connection; covers a scaled-to-zero Neon wake-up.
     database_connect_timeout: int = 20
 

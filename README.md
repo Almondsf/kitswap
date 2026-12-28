@@ -123,7 +123,9 @@ which is fine for a single machine. `fly.toml` holds no secrets.
    fly ssh console -C "python -m scripts.seed"
    fly ssh console -C "python -m scripts.add_cohort 2027 A 1 2027-01-14 2027-02-03"
    ```
-6. **Daily phone deletion** runs on a scheduled machine named `phone-purge`. Created once with
+6. **Phone deletion:** on Fly the app runs it in the background every time it starts
+   (`PURGE_PHONES_ON_STARTUP=true` in `fly.toml`); it wakes whenever someone visits.
+   On a plan with spare machines, a daily scheduled machine is more predictable
    (note the `--` before the command, or flyctl reads `-m` as its own flag):
    ```bash
    fly machine run <image> -a kitswap --name phone-purge --schedule daily --region fra \
@@ -133,7 +135,7 @@ which is fine for a single machine. `fly.toml` holds no secrets.
    After a deploy that changes the purge code, point it at the new image:
    `fly machine update <phone-purge machine id> --image <image from fly releases --image>`.
 
-The free plan allows 3 machines per organisation (app + phone-purge + any other app).
+The free plan allows 3 machines per organisation, shared by all your apps.
 
 ## Upgrading dependencies
 
