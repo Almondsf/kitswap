@@ -4,10 +4,10 @@ from dataclasses import dataclass
 
 from sqlmodel import Session, col, select
 
+from app.domain.errors import NotLoggedIn
 from app.domain.kit import Item, KitStatus
 from app.domain.sizes import ITEM_NAMES, size_label
-from app.models import Camp, Cohort, Kit
-from app.services.identity import find_user_by_token
+from app.models import Camp, Cohort, Kit, User
 
 
 @dataclass(frozen=True)
@@ -25,12 +25,12 @@ class UserPage:
     camp_name: str
     cohort_name: str
     kits: list[KitRow]
-    has_recovery_code: bool
 
 
-def get_user_page(session: Session, token: str) -> UserPage:
-    user = find_user_by_token(session, token)
-    assert user.id is not None
+def get_user_page(session: Session, user_id: int) -> UserPage:
+    user = session.get(User, user_id)
+    if user is None or user.id is None:
+        raise NotLoggedIn()
     camp = session.get(Camp, user.camp_id)
     cohort = session.get(Cohort, user.cohort_id)
     kits = session.exec(select(Kit).where(Kit.user_id == user.id).order_by(col(Kit.id))).all()
@@ -39,7 +39,6 @@ def get_user_page(session: Session, token: str) -> UserPage:
         camp_name=camp.name if camp else "",
         cohort_name=cohort.name if cohort else "",
         kits=[_kit_row(kit) for kit in kits],
-        has_recovery_code=user.recovery_code_hash is not None,
     )
 
 

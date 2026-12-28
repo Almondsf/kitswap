@@ -34,7 +34,8 @@ button, .button {
   font: inherit; font-weight: 700; text-align: center; text-decoration: none;
   color: #fff; background: #1f6f43; border: 0; border-radius: 8px; cursor: pointer;
 }
-.button.secondary { color: #1f6f43; background: #fff; border: 2px solid #1f6f43; }
+button.secondary, .button.secondary { color: #1f6f43; background: #fff; border: 2px solid #1f6f43; }
+.logout { margin-top: 2rem; }
 
 .alert, .notice, .warn { padding: 0.75rem 1rem; border-radius: 8px; }
 .alert { background: #fbe9e7; color: #8c1d18; font-weight: 600; }

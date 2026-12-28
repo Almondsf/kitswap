@@ -3,7 +3,7 @@
 from collections.abc import Awaitable, Callable
 from datetime import timedelta
 from pathlib import Path
-from urllib.parse import quote, urlsplit
+from urllib.parse import urlsplit
 
 from fastapi import Request, Response
 from fastapi.responses import HTMLResponse
@@ -13,13 +13,14 @@ APP_DIR = Path(__file__).resolve().parent
 templates = Jinja2Templates(directory=APP_DIR / "templates")
 STATIC_DIR = APP_DIR / "static"
 
-COOKIE_NAME = "kitswap"
-COOKIE_MAX_AGE = int(timedelta(days=365).total_seconds())
+COOKIE_NAME = "kitswap_session"
+# Matches app.services.auth.SESSION_LIFETIME; the server-side expiry is authoritative.
+COOKIE_MAX_AGE = int(timedelta(days=30).total_seconds())
 UNSAFE_METHODS = frozenset({"POST", "PUT", "PATCH", "DELETE"})
 
 SECURITY_HEADERS = {
-    # same-origin, not no-referrer: tokens in /u/... URLs never leak to wa.me or
-    # other sites, while same-origin form POSTs keep a real Origin header (with
+    # same-origin, not no-referrer: reset-link tokens in URLs never leak to other
+    # sites, while same-origin form POSTs keep a real Origin header (with
     # no-referrer, browsers send "Origin: null", which the CSRF check rejects).
     "Referrer-Policy": "same-origin",
     "X-Content-Type-Options": "nosniff",
@@ -27,7 +28,7 @@ SECURITY_HEADERS = {
 }
 
 
-def set_identity_cookie(response: Response, token: str) -> None:
+def set_session_cookie(response: Response, token: str) -> None:
     response.set_cookie(
         COOKIE_NAME,
         token,
@@ -38,9 +39,8 @@ def set_identity_cookie(response: Response, token: str) -> None:
     )
 
 
-def whatsapp_share_url(text: str) -> str:
-    """wa.me link with no number: WhatsApp asks who to send it to ("Message yourself")."""
-    return f"https://wa.me/?text={quote(text)}"
+def clear_session_cookie(response: Response) -> None:
+    response.delete_cookie(COOKIE_NAME, httponly=True, secure=True, samesite="lax")
 
 
 def is_trusted_origin(*, origin: str | None, referer: str | None, host: str) -> bool:
@@ -48,7 +48,7 @@ def is_trusted_origin(*, origin: str | None, referer: str | None, host: str) -> 
 
     Uses Origin when present, else Referer. If a (very old) browser sends neither,
     the request is allowed: SameSite=Lax cookies still block cross-site posts that
-    rely on the cookie, and token-in-URL actions can't be forged without the token.
+    rely on the session cookie.
     """
     source = origin if origin is not None else referer
     if source is None:

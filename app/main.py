@@ -10,7 +10,7 @@ from slowapi.errors import RateLimitExceeded
 from app.config import get_settings
 from app.logging_setup import install_redaction
 from app.rate_limit import limiter
-from app.routes import join, recover, user
+from app.routes import auth, join, user
 from app.web import STATIC_DIR, security_middleware, templates
 
 
@@ -40,7 +40,7 @@ def create_app() -> FastAPI:
     app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
     app.include_router(user.router)
     app.include_router(join.router)
-    app.include_router(recover.router)
+    app.include_router(auth.router)
 
     @app.get("/health")
     def health() -> dict[str, str]:

@@ -28,20 +28,43 @@ def test_secret_key_is_hidden_in_repr() -> None:
     assert VALID_KEY not in repr(make_settings())
 
 
+PROD_OK: dict[str, str | None] = {
+    "env": "prod",
+    "rate_limit_storage_uri": "redis://cache:6379/0",
+    "public_base_url": "https://kitswap.ng",
+    "smtp_host": "smtp-relay.brevo.com",
+    "smtp_username": "user@example.com",
+    "smtp_password": "smtp-key",
+    "mail_from": "KitSwap <no-reply@kitswap.ng>",
+}
+
+
+def prod(**overrides: str | None) -> Settings:
+    return make_settings(**{**PROD_OK, **overrides})
+
+
 def test_prod_rejects_in_memory_rate_limits() -> None:
     with pytest.raises(ValidationError, match="shared rate-limit storage"):
-        make_settings(env="prod")
+        prod(rate_limit_storage_uri="memory://")
+
+
+def test_prod_requires_smtp() -> None:
+    with pytest.raises(ValidationError, match="SMTP"):
+        prod(smtp_password=None)
+
+
+def test_prod_requires_https_base_url() -> None:
+    with pytest.raises(ValidationError, match="https"):
+        prod(public_base_url="http://kitswap.ng")
 
 
 def test_prod_rejects_a_test_database_url() -> None:
     with pytest.raises(ValidationError, match="TEST_DATABASE_URL"):
-        make_settings(
-            env="prod",
-            rate_limit_storage_uri="redis://cache:6379/0",
-            test_database_url="postgresql+psycopg://u:p@localhost/kitswap_test",
-        )
+        prod(test_database_url="postgresql+psycopg://u:p@localhost/kitswap_test")
 
 
-def test_prod_with_shared_storage_is_accepted() -> None:
-    settings = make_settings(env="prod", rate_limit_storage_uri="redis://cache:6379/0")
+def test_complete_prod_settings_are_accepted() -> None:
+    settings = prod()
     assert settings.env == "prod"
+    assert settings.smtp_configured is True
+    assert "smtp-key" not in repr(settings)
