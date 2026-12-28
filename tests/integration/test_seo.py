@@ -1,5 +1,6 @@
 """Favicon, search-engine and link-preview metadata."""
 
+import struct
 from collections.abc import Iterator
 
 import pytest
@@ -81,7 +82,7 @@ def test_sitemap_lists_public_pages(indexable: TestClient) -> None:
 
 
 def test_test_sites_keep_search_engines_out(hidden: TestClient) -> None:
-    assert hidden.get("/robots.txt").text.strip().endswith("Disallow: /")
+    assert hidden.get("/robots.txt").text.strip().endswith("User-agent: *\nDisallow: /")
     assert '<meta name="robots" content="noindex, nofollow">' in hidden.get("/join").text
 
 
@@ -89,3 +90,27 @@ def test_test_sites_keep_search_engines_out(hidden: TestClient) -> None:
 def test_indexing_defaults_to_production_only(env: str, expected: bool) -> None:
     settings = get_settings().model_copy(update={"env": env, "allow_indexing": None})
     assert settings.indexing_allowed is expected
+
+
+def test_link_previews_have_an_image(indexable: TestClient) -> None:
+    page = indexable.get("/").text
+    assert '<meta property="og:image" content="https://kitswap.ng/static/og-image.png">' in page
+    assert '<meta property="og:image:width" content="1200">' in page
+    assert '<meta property="og:image:height" content="630">' in page
+    assert '<meta name="twitter:card" content="summary_large_image">' in page
+
+
+def test_preview_image_is_a_small_1200x630_png(indexable: TestClient) -> None:
+    image = indexable.get("/static/og-image.png")
+    assert image.status_code == 200
+    assert image.headers["content-type"] == "image/png"
+    width, height = struct.unpack(">II", image.content[16:24])
+    assert (width, height) == (1200, 630)
+    assert len(image.content) < 300 * 1024  # WhatsApp skips larger preview images
+
+
+def test_test_sites_still_let_link_preview_bots_in(hidden: TestClient) -> None:
+    robots = hidden.get("/robots.txt").text
+    for bot in ("facebookexternalhit", "WhatsApp", "Twitterbot"):
+        assert f"User-agent: {bot}\nAllow: /" in robots
+    assert robots.strip().endswith("User-agent: *\nDisallow: /")
