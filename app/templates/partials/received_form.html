@@ -1,0 +1,12 @@
+<form method="post" action="/me/kits/{{ key }}/received" class="inline stack-m">
+  <div class="field">
+    <label for="received-{{ key }}">What size were you given?</label>
+    <select id="received-{{ key }}" name="received_size">
+      {% if kit.received_size is none %}<option value="" selected disabled>Pick size</option>{% endif %}
+      {% for label in kit.labels %}
+      <option value="{{ loop.index0 }}" {% if kit.received_size == loop.index0 %}selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <button type="submit">Save</button>
+</form>

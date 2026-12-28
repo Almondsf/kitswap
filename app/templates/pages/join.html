@@ -1,86 +1,96 @@
 {% extends "base.html" %}
 {% block title %}Swap your wrong-size NYSC kit{% endblock %}
 {% block description %}Got the wrong size NYSC kit at orientation camp? KitSwap matches you with corps members in your camp, batch and stream who have your size, so you can swap on WhatsApp.{% endblock %}
+{% block nav %}<a class="nav-link" href="/login">Log in</a>{% endblock %}
 {% block content %}
-<h1>Swap your wrong-size kit</h1>
-<p>Tell us your real sizes. In camp, enter what you were given and we'll find someone in your camp and batch to swap with.</p>
+<h1>Create your account</h1>
+<p class="lead">One minute now saves you a wahala in camp.</p>
 
 {% if error and not error.field %}<p class="alert" role="alert">{{ error.message }}</p>{% endif %}
 
 <form method="post" action="/join" novalidate>
-  {% set field_error = error.message if error and error.field == "phone" else None %}
-  <div class="field">
-    <label for="phone">WhatsApp phone number</label>
-    <input id="phone" name="phone" type="tel" inputmode="tel" autocomplete="tel"
-           placeholder="0803 123 4567" value="{{ values.phone or '' }}"
-           {% if field_error %}aria-invalid="true" aria-describedby="phone-error"{% endif %}>
-    {% if field_error %}<p class="error" id="phone-error">{{ field_error }}</p>{% endif %}
-    <p class="hint">Only people you match with can see it.</p>
-  </div>
-
-  {% set field_error = error.message if error and error.field == "email" else None %}
-  <div class="field">
-    <label for="email">Email</label>
-    <input id="email" name="email" type="email" inputmode="email" autocomplete="email"
-           placeholder="name@gmail.com" value="{{ values.email or '' }}"
-           {% if field_error %}aria-invalid="true" aria-describedby="email-error"{% endif %}>
-    {% if field_error %}<p class="error" id="email-error">{{ field_error }}</p>{% endif %}
-    <p class="hint">You'll log in with it, and we'll use it if you forget your password.</p>
-  </div>
-
-  {% set field_error = error.message if error and error.field == "password" else None %}
-  <div class="field">
-    <label for="password">Password</label>
-    <input id="password" name="password" type="password" autocomplete="new-password"
-           {% if field_error %}aria-invalid="true" aria-describedby="password-error"{% else %}aria-describedby="password-hint"{% endif %}>
-    {% if field_error %}<p class="error" id="password-error">{{ field_error }}</p>{% endif %}
-    <p class="hint" id="password-hint">At least 8 characters.</p>
-  </div>
-
-  {% set field_error = error.message if error and error.field == "camp_id" else None %}
-  <div class="field">
-    <label for="camp_id">Camp</label>
-    <select id="camp_id" name="camp_id" {% if field_error %}aria-invalid="true" aria-describedby="camp-error"{% endif %}>
-      <option value="">Pick your camp</option>
-      {% for camp in options.camps %}
-      <option value="{{ camp.id }}" {% if values.camp_id == camp.id|string %}selected{% endif %}>{{ camp.name }}</option>
-      {% endfor %}
-    </select>
-    {% if field_error %}<p class="error" id="camp-error">{{ field_error }}</p>{% endif %}
-  </div>
-
-  {% set field_error = error.message if error and error.field == "cohort_id" else None %}
-  <div class="field">
-    <label for="cohort_id">Batch &amp; stream</label>
-    <select id="cohort_id" name="cohort_id" {% if field_error %}aria-invalid="true" aria-describedby="cohort-error"{% endif %}>
-      <option value="">Pick your batch &amp; stream</option>
-      {% for cohort in options.cohorts %}
-      <option value="{{ cohort.id }}" {% if values.cohort_id == cohort.id|string %}selected{% endif %}>{{ cohort.name }}</option>
-      {% endfor %}
-    </select>
-    {% if field_error %}<p class="error" id="cohort-error">{{ field_error }}</p>{% endif %}
-  </div>
-
-  {% set field_error = error.message if error and error.field == "sizes" else None %}
-  <fieldset {% if field_error %}aria-invalid="true" aria-describedby="sizes-error"{% endif %}>
-    <legend>Your real sizes</legend>
-    <p class="hint">Skip anything you're not sure about. You can add it later.</p>
-    {% if field_error %}<p class="error" id="sizes-error">{{ field_error }}</p>{% endif %}
-    {% for choice in options.items %}
-    {% set name = "size_" ~ choice.item.value %}
+  <section class="card" aria-labelledby="details">
+    <h2 id="details">Your details</h2>
+    {% set field_error = error.message if error and error.field == "phone" else None %}
     <div class="field">
-      <label for="{{ name }}">{{ choice.name }}</label>
-      <select id="{{ name }}" name="{{ name }}">
-        <option value="">Skip</option>
-        {% for label in choice.labels %}
-        <option value="{{ loop.index0 }}" {% if values[name] == loop.index0|string %}selected{% endif %}>{{ label }}</option>
+      <label for="phone">WhatsApp number</label>
+      <input id="phone" name="phone" type="tel" inputmode="tel" autocomplete="tel"
+             placeholder="0803 123 4567" value="{{ values.phone or '' }}"
+             {% if field_error %}aria-invalid="true" aria-describedby="phone-error"{% else %}aria-describedby="phone-hint"{% endif %}>
+      {% if field_error %}<p class="error" id="phone-error">{{ field_error }}</p>{% endif %}
+      <p class="hint" id="phone-hint">Only people you match with can reach you.</p>
+    </div>
+
+    {% set field_error = error.message if error and error.field == "email" else None %}
+    <div class="field">
+      <label for="email">Email</label>
+      <input id="email" name="email" type="email" inputmode="email" autocomplete="email"
+             placeholder="name@gmail.com" value="{{ values.email or '' }}"
+             {% if field_error %}aria-invalid="true" aria-describedby="email-error"{% endif %}>
+      {% if field_error %}<p class="error" id="email-error">{{ field_error }}</p>{% endif %}
+    </div>
+
+    {% set field_error = error.message if error and error.field == "password" else None %}
+    <div class="field">
+      <label for="password">Password</label>
+      <input id="password" name="password" type="password" autocomplete="new-password"
+             {% if field_error %}aria-invalid="true" aria-describedby="password-error"{% else %}aria-describedby="password-hint"{% endif %}>
+      {% if field_error %}<p class="error" id="password-error">{{ field_error }}</p>{% endif %}
+      <p class="hint" id="password-hint">At least 8 characters.</p>
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="camp">
+    <h2 id="camp">Your camp</h2>
+    {% set field_error = error.message if error and error.field == "camp_id" else None %}
+    <div class="field">
+      <label for="camp_id">Orientation camp</label>
+      <select id="camp_id" name="camp_id" {% if field_error %}aria-invalid="true" aria-describedby="camp-error"{% endif %}>
+        <option value="">Pick your camp</option>
+        {% for camp in options.camps %}
+        <option value="{{ camp.id }}" {% if values.camp_id == camp.id|string %}selected{% endif %}>{{ camp.name }}</option>
         {% endfor %}
       </select>
+      {% if field_error %}<p class="error" id="camp-error">{{ field_error }}</p>{% endif %}
     </div>
-    {% endfor %}
-  </fieldset>
 
-  <button type="submit">Sign up</button>
+    {% set field_error = error.message if error and error.field == "cohort_id" else None %}
+    <div class="field">
+      <label for="cohort_id">Batch &amp; stream</label>
+      <select id="cohort_id" name="cohort_id" {% if field_error %}aria-invalid="true" aria-describedby="cohort-error"{% endif %}>
+        <option value="">Pick your batch &amp; stream</option>
+        {% for cohort in options.cohorts %}
+        <option value="{{ cohort.id }}" {% if values.cohort_id == cohort.id|string %}selected{% endif %}>{{ cohort.name }}</option>
+        {% endfor %}
+      </select>
+      {% if field_error %}<p class="error" id="cohort-error">{{ field_error }}</p>{% endif %}
+    </div>
+  </section>
+
+  {% set field_error = error.message if error and error.field == "sizes" else None %}
+  <section class="card" aria-labelledby="sizes-title">
+    <fieldset {% if field_error %}aria-invalid="true" aria-describedby="sizes-error"{% endif %}>
+      <legend><h2 id="sizes-title">Your real sizes</h2></legend>
+      <p class="hint">The sizes you actually wear. Not sure about one? Skip it and add it later.</p>
+      {% if field_error %}<p class="error" id="sizes-error">{{ field_error }}</p>{% endif %}
+      <div class="grid-2">
+        {% for choice in options.items %}
+        {% set name = "size_" ~ choice.item.value %}
+        <div class="field">
+          <label for="{{ name }}">{{ choice.name }}</label>
+          <select id="{{ name }}" name="{{ name }}">
+            <option value="">Skip</option>
+            {% for label in choice.labels %}
+            <option value="{{ loop.index0 }}" {% if values[name] == loop.index0|string %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        {% endfor %}
+      </div>
+    </fieldset>
+  </section>
+
+  <button type="submit">Create my account</button>
 </form>
-<p class="aside">Already signed up? <a href="/login">Log in</a></p>
+<p class="center muted">Already signed up? <a href="/login">Log in</a></p>
 {% endblock %}

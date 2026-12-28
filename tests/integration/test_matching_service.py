@@ -356,3 +356,13 @@ def test_concurrent_swaps_for_the_same_person_have_one_winner(
     with Session(test_engine) as check:
         statuses = sorted(kit_of(check, racer).status for racer in racers)
         assert statuses == [KitStatus.open, KitStatus.swapped]
+
+
+def test_items_needing_a_swap_are_listed_first(
+    session: Session, camp_id_and_open_cohort_id: tuple[int, int]
+) -> None:
+    user_id = member(session, camp_id_and_open_cohort_id, actual=4, received=4)  # boots fit
+    add_item(session, user_id, Item.khaki_jacket, actual_size=2, received_size=None, now=NOW)
+    add_item(session, user_id, Item.crested_vest, actual_size=1, received_size=3, now=NOW)
+    statuses = [row.status for row in get_user_page(session, user_id, TODAY).kits]
+    assert statuses == [KitStatus.open, KitStatus.pending, KitStatus.fits]

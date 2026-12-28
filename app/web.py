@@ -28,6 +28,8 @@ def _site_context(request: Request) -> dict[str, object]:
         "site_base_url": base_url,
         "site_indexable": settings.indexing_allowed,
         "canonical_url": base_url + request.url.path,
+        # Header link only; /me still checks the session properly.
+        "has_session_cookie": bool(request.cookies.get(COOKIE_NAME)),
     }
 
 

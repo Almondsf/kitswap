@@ -12,6 +12,8 @@ from app.models import Camp, Cohort, EventType, Kit, User
 from app.services.events import record_event
 from app.services.matches import MatchCard, camp_has_ended, find_matches
 
+_DISPLAY_ORDER = {KitStatus.open: 0, KitStatus.pending: 1, KitStatus.fits: 2, KitStatus.swapped: 3}
+
 
 @dataclass(frozen=True)
 class ItemOption:
@@ -52,6 +54,8 @@ def get_user_page(session: Session, user_id: int, today: date) -> UserPage:
     kits = session.exec(select(Kit).where(Kit.user_id == user.id).order_by(col(Kit.id))).all()
     closed = camp_has_ended(session, user, today)
     rows = [_kit_row(kit, [] if closed else find_matches(session, user, kit)) for kit in kits]
+    # What needs attention first: swaps to make, then sizes to enter, then the rest.
+    rows.sort(key=lambda row: _DISPLAY_ORDER[row.status])
     _record_matches_shown(session, user.id, rows)
     have = {kit.item for kit in kits}
     return UserPage(
