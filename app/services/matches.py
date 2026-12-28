@@ -8,22 +8,28 @@ for a pair that is a mutual match right now.
 
 import logging
 from dataclasses import dataclass
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 
+from sqlalchemy.sql.selectable import CompoundSelect
 from sqlmodel import Session, col, select
 
-from app.domain.errors import CampEnded, NoLongerAMatch, NotSwapped
+from app.domain.errors import CampEnded, ContactLimitReached, NoLongerAMatch, NotSwapped
 from app.domain.kit import Item, KitStatus, KitView
 from app.domain.matching import is_mutual_match, match_distance, match_sort_key
 from app.domain.sizes import ITEM_NAMES, SIZE_TOLERANCE, size_label
 from app.domain.whatsapp import contact_message, wa_me_url
-from app.models import Cohort, EventType, Kit, User
+from app.models import Cohort, Event, EventType, Kit, Report, User
+from app.models._types import utc_now
 from app.services.events import record_event
 from app.services.kits import own_kit, status_for
 
 logger = logging.getLogger(__name__)
 
 MAX_MATCHES_SHOWN = 10
+# Different people a user may open WhatsApp chats with per rolling 24 hours. Real users
+# need a handful; the cap stops anyone collecting phone numbers in bulk.
+CONTACTS_PER_DAY = 10
+CONTACT_WINDOW = timedelta(hours=24)
 
 
 @dataclass(frozen=True)
@@ -58,7 +64,7 @@ def camp_has_ended(session: Session, user: User, today: date) -> bool:
 
 def find_matches(session: Session, me: User, my_kit: Kit) -> list[MatchCard]:
     """Mutual matches for one of my kits, exact first, then earliest entry."""
-    if my_kit.status != KitStatus.open:
+    if my_kit.status != KitStatus.open or me.hidden_at is not None:
         return []
     mine = kit_view(my_kit, me)
     tolerance = SIZE_TOLERANCE[my_kit.item]
@@ -71,15 +77,34 @@ def find_matches(session: Session, me: User, my_kit: Kit) -> list[MatchCard]:
     return [_card(mine, theirs) for theirs in matches[:MAX_MATCHES_SHOWN]]
 
 
-def contact_url(session: Session, user_id: int, their_kit_id: int, today: date) -> str:
-    """The wa.me link for a current match; records the click."""
-    me, my_kit, their_kit, them = _load_pair(session, user_id, their_kit_id)
+def contact_url(
+    session: Session,
+    user_id: int,
+    their_kit_id: int,
+    today: date,
+    *,
+    now: datetime | None = None,
+) -> str:
+    """The wa.me link for a current match; records the click.
+
+    At most CONTACTS_PER_DAY different people per 24 hours; re-opening a chat with
+    someone already contacted in that window doesn't count again.
+    """
+    now = now or utc_now()
+    me, my_kit, their_kit, them = load_pair(session, user_id, their_kit_id)
     if camp_has_ended(session, me, today):
         raise CampEnded()
-    _require_match(me, my_kit, them, their_kit)
+    require_match(session, me, my_kit, them, their_kit)
     if them.phone is None:
         raise NoLongerAMatch()
-    record_event(session, user_id, EventType.wa_click, {"item": my_kit.item.value})
+    _check_contact_allowance(session, user_id, their_kit_id, now)
+    record_event(
+        session,
+        user_id,
+        EventType.wa_click,
+        {"item": my_kit.item.value, "kit_id": their_kit_id},
+        at=now,
+    )
     session.commit()
     logger.info("wa_click user_id=%s item=%s", user_id, my_kit.item.value)
     message = contact_message(
@@ -111,7 +136,7 @@ def mark_swapped(
         session.rollback()
         raise NoLongerAMatch()
     try:
-        _require_match(me, my_kit, them, their_kit)
+        require_match(session, me, my_kit, them, their_kit)
     except NoLongerAMatch:
         session.rollback()
         raise
@@ -159,6 +184,8 @@ def _candidate_views(session: Session, me: User, item: Item) -> list[KitView]:
             Kit.status == KitStatus.open,
             Kit.user_id != me.id,
             col(User.phone).is_not(None),  # purged numbers can't be contacted
+            col(User.hidden_at).is_(None),  # hidden after repeated reports
+            col(User.id).not_in(_blocked_user_ids(me)),
         )
     ).all()
     return [kit_view(kit, user) for kit, user in rows]
@@ -173,13 +200,53 @@ def _card(mine: KitView, theirs: KitView) -> MatchCard:
     )
 
 
-def _require_match(me: User, my_kit: Kit, them: User, their_kit: Kit) -> None:
+def require_match(session: Session, me: User, my_kit: Kit, them: User, their_kit: Kit) -> None:
+    """Raise NoLongerAMatch unless the two kits match and neither side is blocked."""
     mine, theirs = kit_view(my_kit, me), kit_view(their_kit, them)
     if not is_mutual_match(mine, theirs, SIZE_TOLERANCE[my_kit.item]):
         raise NoLongerAMatch()
+    if me.hidden_at is not None or them.hidden_at is not None:
+        raise NoLongerAMatch()
+    if _reported_either_way(session, me, them):
+        raise NoLongerAMatch()
 
 
-def _load_pair(session: Session, user_id: int, their_kit_id: int) -> tuple[User, Kit, Kit, User]:
+def _blocked_user_ids(me: User) -> CompoundSelect:
+    """Users I reported, and users who reported me: neither sees the other again."""
+    reported_by_me = select(Report.reported_user_id).where(Report.reporter_user_id == me.id)
+    reported_me = select(Report.reporter_user_id).where(Report.reported_user_id == me.id)
+    return reported_by_me.union(reported_me)
+
+
+def _reported_either_way(session: Session, me: User, them: User) -> bool:
+    found = session.exec(
+        select(Report.id).where(
+            ((Report.reporter_user_id == me.id) & (Report.reported_user_id == them.id))
+            | ((Report.reporter_user_id == them.id) & (Report.reported_user_id == me.id))
+        )
+    ).first()
+    return found is not None
+
+
+def _check_contact_allowance(
+    session: Session, user_id: int, their_kit_id: int, now: datetime
+) -> None:
+    payloads = session.exec(
+        select(Event.payload).where(
+            Event.user_id == user_id,
+            Event.type == EventType.wa_click,
+            col(Event.created_at) > now - CONTACT_WINDOW,
+            col(Event.created_at) <= now,
+        )
+    ).all()
+    contacted = {payload.get("kit_id") for payload in payloads}
+    if their_kit_id in contacted:
+        return
+    if len(contacted - {None}) >= CONTACTS_PER_DAY:
+        raise ContactLimitReached()
+
+
+def load_pair(session: Session, user_id: int, their_kit_id: int) -> tuple[User, Kit, Kit, User]:
     me = _user(session, user_id)
     their_kit = session.get(Kit, their_kit_id)
     if their_kit is None:

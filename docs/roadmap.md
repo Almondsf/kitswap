@@ -18,9 +18,9 @@ and `scripts/simulate.py`.
 2. **Real camp names** (optional): currently each camp is listed by state name.
 3. **Abuse protection** (fake accounts using other people's numbers, collecting phone
    numbers, fake swaps):
-   - Daily limit on WhatsApp reveals per account (e.g. 10/day). Stops number collecting.
-   - "Report" button on each match ("Not their number" / "Abusive"); accounts with 2+
-     reports are hidden from matching and listed for review.
+   - Done: daily limit of 10 WhatsApp reveals per account; "Report this person" on each
+     match (reported pairs no longer see each other; 2 reports hide an account; review
+     with `fly ssh console -C "python -m scripts.reports"`).
    - Email verification before the WhatsApp button works (sent via Brevo; block
      disposable-email domains). Sign-up itself stays instant.
 4. **Custom domain + Cloudflare** (free plan), done together:

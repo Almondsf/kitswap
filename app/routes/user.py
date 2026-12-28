@@ -14,10 +14,12 @@ from sqlmodel import Session
 
 from app.domain.errors import DomainError, NotLoggedIn
 from app.domain.kit import Item
-from app.rate_limit import CONTACT_LIMIT, KIT_UPDATE_LIMIT, SWAP_LIMIT, limiter
+from app.models import ReportReason
+from app.rate_limit import CONTACT_LIMIT, KIT_UPDATE_LIMIT, REPORT_LIMIT, SWAP_LIMIT, limiter
 from app.routes.deps import CurrentUserId, SessionDep
 from app.services.kits import add_item, mark_fits, set_received
 from app.services.matches import contact_url, mark_swapped, reopen_swap
+from app.services.moderation import report_match
 from app.services.users import get_user_page
 from app.web import templates
 
@@ -145,6 +147,30 @@ def submit_reopen(
         return _redirect(TO_LOGIN)
     return _act(
         request, session, user_id, item, lambda: reopen_swap(session, user_id, item, _now())
+    )
+
+
+@router.post("/me/kits/{item}/report")
+@limiter.limit(REPORT_LIMIT)
+def submit_report(
+    request: Request,
+    session: SessionDep,
+    user_id: CurrentUserId,
+    item: Item,
+    their_kit_id: FormField = "",
+    reason: FormField = "",
+) -> Response:
+    """Report a match. They disappear from the reporter's list, and vice versa."""
+    if user_id is None:
+        return _redirect(TO_LOGIN)
+    their_id = _ordinal(their_kit_id)
+    chosen = ReportReason(reason) if reason in ReportReason.__members__ else ReportReason.fake
+    return _act(
+        request,
+        session,
+        user_id,
+        item,
+        lambda: report_match(session, user_id, their_id, chosen, _now()),
     )
 
 

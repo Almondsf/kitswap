@@ -6,6 +6,7 @@ from app.models.camp import Camp
 from app.models.cohort import Cohort
 from app.models.event import Event, EventPayload, EventType
 from app.models.kit import Kit
+from app.models.report import Report, ReportReason
 from app.models.user import User
 
 __all__ = [
@@ -17,5 +18,7 @@ __all__ = [
     "Kit",
     "LoginSession",
     "PasswordReset",
+    "Report",
+    "ReportReason",
     "User",
 ]

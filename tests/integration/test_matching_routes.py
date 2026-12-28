@@ -227,3 +227,37 @@ def test_swap_and_reopen_jump_back_to_the_item(
     assert swapped.headers["location"] == f"/me#kit-{BOOTS}"
     reopened = client.post(f"/me/kits/{BOOTS}/reopen", headers=ORIGIN)
     assert reopened.headers["location"] == f"/me#kit-{BOOTS}"
+
+
+def test_reporting_a_match_from_the_page(
+    client: TestClient, camp_id_and_open_cohort_id: tuple[int, int]
+) -> None:
+    two_matching_members(client, camp_id_and_open_cohort_id)
+    page = client.get("/me").text
+    assert f'action="/me/kits/{BOOTS}/report"' in page
+    kit_id = match_kit_id(page)
+
+    response = client.post(
+        f"/me/kits/{BOOTS}/report",
+        data={"their_kit_id": kit_id, "reason": "wrong_number"},
+        headers=ORIGIN,
+    )
+    assert response.status_code == 303
+    assert response.headers["location"] == f"/me#kit-{BOOTS}"
+    assert "Chat on WhatsApp" not in client.get("/me").text  # match is gone for the reporter
+
+    log_in_as(client, "bola@example.com")
+    assert "Chat on WhatsApp" not in client.get("/me").text  # and the reporter is gone for them
+
+
+def test_daily_contact_limit_message_is_shown(
+    client: TestClient, camp_id_and_open_cohort_id: tuple[int, int], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from app.services import matches
+
+    monkeypatch.setattr(matches, "CONTACTS_PER_DAY", 0)
+    two_matching_members(client, camp_id_and_open_cohort_id)
+    kit_id = match_kit_id(client.get("/me").text)
+    response = client.get(f"/me/contact/{kit_id}")
+    assert response.status_code == 400
+    assert "daily limit" in response.text
