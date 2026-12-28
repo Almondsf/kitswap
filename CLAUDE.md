@@ -66,7 +66,7 @@ tests/integration/ # services and routes against real Postgres
 - Show a phone number only to a user who matches it and has an open item themselves. No listing or search endpoints that expose phone numbers. Phone numbers never appear in HTML: the WhatsApp button points at `/me/contact/{kit_id}`, which re-checks the match, records `wa_click`, and redirects to `wa.me`.
 - **Never log phone numbers, emails, passwords or tokens.** Log user IDs. `app/logging_setup.py` redacts them from all log output as a backstop.
 - Rate-limit match, join, login and password-reset endpoints (slowapi).
-- Phone numbers are purged 30 full days after the cohort's `camp_ends` by `scripts/purge_phones` (`app/services/retention.py`), run daily. Only `user.phone` is cleared; accounts, emails, kits and events are kept.
+- Phone numbers are purged 30 full days after the cohort's `camp_ends` by `scripts/purge_phones` (`app/services/retention.py`), run daily, or by the app itself at startup when `PURGE_PHONES_ON_STARTUP` is set (Fly). Only `user.phone` is cleared; accounts, emails, kits and events are kept.
 
 ## Frontend constraints
 Users are on cheap Android phones, poor camp networks, paid phone charging.

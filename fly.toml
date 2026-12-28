@@ -1,19 +1,18 @@
 # Fly.io config for the KitSwap test (staging) deployment.
 # Public repo: no secrets or personal data here. Those are set with `fly secrets set`:
 #   DATABASE_URL (Neon pooled), DATABASE_URL_UNPOOLED (Neon direct), SECRET_KEY, SMTP_USER, SMTP_PASSWORD, EMAIL_FROM
-app = "REPLACE_WITH_APP_NAME"
+app = "kitswap"
 primary_region = "fra"  # Frankfurt, next to the Neon database (eu-central-1)
 
 [build]
 
-[deploy]
-  # Runs on a temporary machine before each release; a failed migration stops the deploy.
-  release_command = "alembic upgrade head"
-
 [env]
   ENV = "staging"
   TRUST_FLY_CLIENT_IP = "true"
-  PUBLIC_BASE_URL = "https://REPLACE_WITH_APP_NAME.fly.dev"
+  # No separate scheduled machine (free plan: 3 machines per organisation); the app
+  # deletes expired phone numbers itself each time it starts.
+  PURGE_PHONES_ON_STARTUP = "true"
+  PUBLIC_BASE_URL = "https://kitswap.fly.dev"
   SMTP_HOST = "smtp-relay.brevo.com"
   SMTP_PORT = "587"
   EMAIL_FROM_NAME = "KitSwap"
@@ -27,7 +26,7 @@ primary_region = "fra"  # Frankfurt, next to the Neon database (eu-central-1)
   min_machines_running = 0
 
   [[http_service.checks]]
-    grace_period = "10s"
+    grace_period = "30s"  # startup runs migrations and may wake the Neon database
     interval = "30s"
     method = "GET"
     path = "/health"

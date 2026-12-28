@@ -113,21 +113,29 @@ which is fine for a single machine. `fly.toml` holds no secrets.
      SMTP_USER='<brevo smtp login>' SMTP_PASSWORD='<brevo smtp key>' EMAIL_FROM='<verified sender>' \
      --stage
    ```
-4. **Deploy** (builds remotely, runs migrations first, then starts the app):
+4. **Deploy** (builds remotely; the app runs `alembic upgrade head` on startup, then serves.
+   `--ha=false` keeps it to one machine, which in-memory rate limits and the free plan need):
    ```bash
-   fly deploy
+   fly deploy --ha=false
    ```
 5. **Reference data**, once:
    ```bash
    fly ssh console -C "python -m scripts.seed"
    fly ssh console -C "python -m scripts.add_cohort 2027 A 1 2027-01-14 2027-02-03"
    ```
-6. **Daily phone deletion** (a scheduled machine; re-run after deploys so it uses the
-   latest image):
+6. **Phone deletion:** on Fly the app runs it in the background every time it starts
+   (`PURGE_PHONES_ON_STARTUP=true` in `fly.toml`); it wakes whenever someone visits.
+   On a plan with spare machines, a daily scheduled machine is more predictable
+   (note the `--` before the command, or flyctl reads `-m` as its own flag):
    ```bash
-   fly machine run <image from `fly releases --image`> --schedule daily \
-     --command "python -m scripts.purge_phones" --region <region> --vm-memory 256
+   fly machine run <image> -a kitswap --name phone-purge --schedule daily --region fra \
+     --vm-memory 256 --env ENV=staging --env SMTP_HOST=smtp-relay.brevo.com \
+     --env PUBLIC_BASE_URL=https://kitswap.fly.dev -- python -m scripts.purge_phones
    ```
+   After a deploy that changes the purge code, point it at the new image:
+   `fly machine update <phone-purge machine id> --image <image from fly releases --image>`.
+
+The free plan allows 3 machines per organisation, shared by all your apps.
 
 ## Upgrading dependencies
 
