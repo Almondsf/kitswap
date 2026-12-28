@@ -54,9 +54,12 @@ tests/integration/ # services and routes against real Postgres
 - Sort exact matches first. No reservation or locking: the first person to mark "swapped" wins.
 - Kit status values: `pending | fits | open | swapped`.
 - Do not collect platoon, name, email or state code. Phone, camp, cohort and sizes only.
+- At signup any item may be skipped (no kit row), but at least one item is required.
 
 ## Identity and privacy
-- No passwords, no OTP. Identity is a random `token` (`secrets.token_urlsafe(16)`) in the URL `/u/{token}` and in a long-lived HttpOnly, Secure, SameSite=Lax cookie.
+- No user-chosen passwords, no OTP. Identity is a random `token` (`secrets.token_urlsafe(16)`) in the URL `/u/{token}` and in a long-lived HttpOnly, Secure, SameSite=Lax cookie. The database stores only an HMAC-SHA256 of the token (keyed with `SECRET_KEY`), never the token.
+- Recovery: a system-generated, one-time recovery code (`KS-XXXX-XXXX`, stored only as an HMAC) plus the phone number issues a new token and invalidates the old one. 5 failed attempts per account per hour lock recovery. Failure messages never reveal whether a phone number exists.
+- One phone number per cohort. A duplicate signup is rejected without revealing or reusing the existing account.
 - Normalise phone numbers to E.164 (`+234…`) on input with the `phonenumbers` library.
 - Show a phone number only to a user who matches it and has an open item themselves. No listing or search endpoints that expose phone numbers.
 - **Never log phone numbers or tokens.** Log user IDs.
@@ -75,7 +78,7 @@ Users are on cheap Android phones, poor camp networks, paid phone charging.
 - Store and compare times in UTC (`datetime.now(UTC)`). Convert to Africa/Lagos only in templates.
 - Use SQLAlchemy/SQLModel expressions; raw SQL only through `text()` with bound parameters, never f-strings.
 - Raise domain exceptions in services; map them to HTTP responses in routes.
-- Every user-visible action writes an `Event` row (`signup`, `received`, `match_shown`, `wa_click`, `swapped`). Metrics depend on it.
+- Every user-visible action writes an `Event` row (`signup`, `received`, `match_shown`, `wa_click`, `swapped`, `recovered`, `recovery_failed`). Metrics depend on it.
 - Keep functions short and names explicit. No clever one-liners in matching code.
 
 ## Testing

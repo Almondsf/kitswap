@@ -79,3 +79,23 @@ def session(test_engine: Engine) -> Iterator[Session]:
         finally:
             db_session.close()
             outer.rollback()
+
+
+@pytest.fixture
+def camp_id_and_open_cohort_id(session: Session) -> tuple[int, int]:
+    """A camp and a cohort whose camp is running today, inside the test transaction."""
+    from datetime import UTC, datetime, timedelta
+
+    from app.models import Camp, Cohort
+
+    today = datetime.now(UTC).date()
+    camp = Camp(state="Testland", name="Testland")
+    cohort = Cohort(
+        name="Open Test Cohort", camp_starts=today, camp_ends=today + timedelta(days=21)
+    )
+    session.add(camp)
+    session.add(cohort)
+    session.flush()
+    assert camp.id is not None
+    assert cohort.id is not None
+    return camp.id, cohort.id

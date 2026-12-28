@@ -37,8 +37,19 @@ uv run python -m scripts.seed # idempotent: 37 camps + an active "TEST Cohort"
 
 ```bash
 uv run fastapi dev app/main.py
-curl localhost:8000/health
+# then open http://127.0.0.1:8000/join  (use 127.0.0.1: on Windows, `localhost`
+# may resolve to IPv6 ::1, which the dev server doesn't listen on)
+curl 127.0.0.1:8000/health
 ```
+
+## Pages
+
+| URL | What it does |
+|---|---|
+| `/join` | Sign up: phone, camp, batch, real sizes (any item may be skipped, at least one required) |
+| `/u/{token}` | The user's own page; the token is their login, also kept in a cookie |
+| `POST /u/{token}/recovery-code` | Shows a fresh one-time recovery code and a WhatsApp self-send button |
+| `/recover` | Phone + recovery code issues a new link; the old one stops working |
 
 ## Check (all must pass before a change is done)
 

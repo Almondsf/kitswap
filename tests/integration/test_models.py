@@ -21,7 +21,7 @@ def _make_user(session: Session) -> int:
     session.flush()
     assert camp.id is not None
     assert cohort.id is not None
-    user = User(token="test-token", phone="+2348030000000", camp_id=camp.id, cohort_id=cohort.id)
+    user = User(token_hash="0" * 64, phone="+2348030000000", camp_id=camp.id, cohort_id=cohort.id)
     session.add(user)
     session.flush()
     assert user.id is not None
