@@ -19,7 +19,11 @@ DEFAULT_ENV_FILE = ".env"
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file_encoding="utf-8", extra="ignore")
 
+    # App traffic. On Neon this is the pooled (PgBouncer, "-pooler") connection.
     database_url: str
+    # Direct connection for migrations (Neon pulls it as DATABASE_URL_UNPOOLED).
+    # Schema changes must not go through PgBouncer's transaction pooling.
+    database_url_unpooled: str | None = None
     test_database_url: str | None = None
     # SecretStr keeps the key out of reprs, tracebacks and logs.
     secret_key: SecretStr = Field(min_length=32)
@@ -46,7 +50,7 @@ class Settings(BaseSettings):
     email_from: str | None = None
     email_from_name: str = "KitSwap"
 
-    @field_validator("database_url", "test_database_url")
+    @field_validator("database_url", "database_url_unpooled", "test_database_url")
     @classmethod
     def _use_psycopg_driver(cls, url: str | None) -> str | None:
         """Hosts hand out postgres:// or postgresql:// URLs; SQLAlchemy needs the driver."""
@@ -56,6 +60,15 @@ class Settings(BaseSettings):
             if url.startswith(prefix):
                 return "postgresql+psycopg://" + url.removeprefix(prefix)
         return url
+
+    @property
+    def migration_database_url(self) -> str:
+        return self.database_url_unpooled or self.database_url
+
+    @property
+    def database_is_pooled(self) -> bool:
+        """True for Neon's PgBouncer endpoint (hostname contains "-pooler")."""
+        return "-pooler" in self.database_url
 
     @property
     def smtp_configured(self) -> bool:

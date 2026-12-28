@@ -15,8 +15,10 @@ if config.config_file_name is not None and config.attributes.get("configure_logg
     fileConfig(config.config_file_name)
 
 if not config.get_main_option("sqlalchemy.url"):
+    # Direct (unpooled) URL when configured: migrations must not run through PgBouncer.
     # configparser treats % as interpolation; escape it for URL-encoded passwords.
-    config.set_main_option("sqlalchemy.url", get_settings().database_url.replace("%", "%%"))
+    url = get_settings().migration_database_url
+    config.set_main_option("sqlalchemy.url", url.replace("%", "%%"))
 
 target_metadata = SQLModel.metadata
 

@@ -11,3 +11,8 @@
 tests/
 docs/
 *.local.md
+node_modules/
+neon.ts
+package.json
+package-lock.json
+.neon

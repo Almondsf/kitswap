@@ -9,3 +9,5 @@ __pycache__/
 *.egg-info/
 # Local-only notes (may reference private codebases); never publish.
 *.local.md
+.neon
+node_modules/
