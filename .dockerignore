@@ -1,0 +1,18 @@
+# Never ship secrets, local tooling or tests in the image.
+.env
+.env.*
+!.env.example
+.venv/
+.git/
+.claude/
+.pytest_cache/
+.ruff_cache/
+**/__pycache__/
+tests/
+docs/
+*.local.md
+node_modules/
+neon.ts
+package.json
+package-lock.json
+.neon

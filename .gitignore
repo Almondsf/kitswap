@@ -2,6 +2,8 @@
 __pycache__/
 *.py[cod]
 .env
+# Neon connection strings (neon env pull / neon deploy write here, see neon.ts).
+.env.neon
 # .env.test is committed on purpose: test-only values, no real secrets.
 .pytest_cache/
 .ruff_cache/
@@ -9,3 +11,5 @@ __pycache__/
 *.egg-info/
 # Local-only notes (may reference private codebases); never publish.
 *.local.md
+.neon
+node_modules/
