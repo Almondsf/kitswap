@@ -56,7 +56,8 @@ def given(client: TestClient, size: str) -> None:
         f"/me/kits/{BOOTS}/received", data={"received_size": size}, headers=ORIGIN
     )
     assert response.status_code == 303
-    assert response.headers["location"] == "/me"
+    # Back to the same card, not the top of the page.
+    assert response.headers["location"] == f"/me#kit-{BOOTS}"
 
 
 def two_matching_members(client: TestClient, ids: tuple[int, int]) -> None:
@@ -196,3 +197,33 @@ def test_page_with_matches_fits_the_size_budget(
 ) -> None:
     two_matching_members(client, camp_id_and_open_cohort_id)
     assert len(gzip.compress(client.get("/me").content)) < 30 * 1024
+
+
+@pytest.mark.parametrize(
+    ("path", "data"),
+    [
+        (f"/me/kits/{BOOTS}/fits", {}),
+        ("/me/kits", {"item": "khaki_jacket", "actual_size": "2", "received_size": ""}),
+    ],
+)
+def test_actions_jump_back_to_the_item_they_changed(
+    client: TestClient, camp_id_and_open_cohort_id: tuple[int, int], path: str, data: dict[str, str]
+) -> None:
+    sign_up(client, camp_id_and_open_cohort_id, "ada@example.com", "0803 123 4567", wears=SIZE_42)
+    response = client.post(path, data=data, headers=ORIGIN)
+    item = data.get("item", BOOTS)
+    assert response.headers["location"] == f"/me#kit-{item}"
+    assert f'id="kit-{item}"' in client.get("/me").text  # the anchor exists on the page
+
+
+def test_swap_and_reopen_jump_back_to_the_item(
+    client: TestClient, camp_id_and_open_cohort_id: tuple[int, int]
+) -> None:
+    two_matching_members(client, camp_id_and_open_cohort_id)
+    kit_id = match_kit_id(client.get("/me").text)
+    swapped = client.post(
+        f"/me/kits/{BOOTS}/swapped", data={"their_kit_id": kit_id}, headers=ORIGIN
+    )
+    assert swapped.headers["location"] == f"/me#kit-{BOOTS}"
+    reopened = client.post(f"/me/kits/{BOOTS}/reopen", headers=ORIGIN)
+    assert reopened.headers["location"] == f"/me#kit-{BOOTS}"
