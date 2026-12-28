@@ -1,7 +1,7 @@
 # Fly.io config for the KitSwap test (staging) deployment.
 # Public repo: no secrets or personal data here. Those are set with `fly secrets set`:
 #   DATABASE_URL (Neon pooled), DATABASE_URL_UNPOOLED (Neon direct), SECRET_KEY, SMTP_USER, SMTP_PASSWORD, EMAIL_FROM
-app = "REPLACE_WITH_APP_NAME"
+app = "kitswap"
 primary_region = "fra"  # Frankfurt, next to the Neon database (eu-central-1)
 
 [build]
@@ -13,7 +13,7 @@ primary_region = "fra"  # Frankfurt, next to the Neon database (eu-central-1)
 [env]
   ENV = "staging"
   TRUST_FLY_CLIENT_IP = "true"
-  PUBLIC_BASE_URL = "https://REPLACE_WITH_APP_NAME.fly.dev"
+  PUBLIC_BASE_URL = "https://kitswap.fly.dev"
   SMTP_HOST = "smtp-relay.brevo.com"
   SMTP_PORT = "587"
   EMAIL_FROM_NAME = "KitSwap"
