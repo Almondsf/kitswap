@@ -70,7 +70,7 @@ tests/integration/ # services and routes against real Postgres
 
 ## Frontend constraints
 Users are on cheap Android phones, poor camp networks, paid phone charging.
-- Budget: each page under 30 KB gzipped, excluding vendored htmx. No web fonts, no images except an inline SVG logo, no CSS framework.
+- Budget: each page under 30 KB gzipped, excluding vendored htmx. No web fonts, no images except an inline SVG logo, no CSS framework. One exception: `app/static/og-image.png` (link previews only; never loaded by pages; keep it under 300 KB; source in `design/og-image.html`).
 - Every form must work with HTMX disabled (plain POST + redirect). HTMX is progressive enhancement.
 - Mobile-first, single column, tap targets ≥ 44px, body text ≥ 16px.
 - WhatsApp contact uses `https://wa.me/<digits>?text=<urlencoded message>`.

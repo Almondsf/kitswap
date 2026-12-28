@@ -9,14 +9,18 @@ router = APIRouter()
 
 PUBLIC_PAGES = ("/", "/join", "/login")
 PRIVATE_PREFIXES = ("/me", "/reset-password", "/forgot-password", "/logout")
+# Link-preview fetchers (they build WhatsApp/social previews, they don't index search).
+# They obey robots.txt, so a test site that blocks everyone would get no previews.
+PREVIEW_BOTS = ("facebookexternalhit", "WhatsApp", "Twitterbot", "LinkedInBot", "TelegramBot")
 
 
 @router.get("/robots.txt", response_class=PlainTextResponse)
 def robots_txt(request: Request) -> str:
     settings = app_settings(request)
     if not settings.indexing_allowed:
-        # Test and dev sites stay out of search results entirely.
-        return "User-agent: *\nDisallow: /\n"
+        # Test and dev sites stay out of search results, but shared links still preview.
+        preview_rules = "".join(f"User-agent: {bot}\nAllow: /\n\n" for bot in PREVIEW_BOTS)
+        return preview_rules + "User-agent: *\nDisallow: /\n"
     base_url = settings.public_base_url.rstrip("/")
     lines = ["User-agent: *"]
     lines += [f"Allow: {page}" for page in PUBLIC_PAGES if page != "/"]
