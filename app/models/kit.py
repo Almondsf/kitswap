@@ -28,6 +28,11 @@ class Kit(SQLModel, table=True):
         sa_type=SAEnum(KitStatus, name="kit_status"),
         sa_column_kwargs={"server_default": KitStatus.pending.value},
     )
+    # Set on both kits of a swap, so either person can reopen it and swaps can be
+    # counted. SET NULL: deleting a user must not delete the other person's kit.
+    swapped_with_user_id: int | None = Field(
+        default=None, foreign_key="user.id", ondelete="SET NULL"
+    )
     created_at: datetime = Field(default_factory=utc_now, sa_type=DateTime(timezone=True))
     updated_at: datetime = Field(
         default_factory=utc_now,

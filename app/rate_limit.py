@@ -15,3 +15,6 @@ FORGOT_PASSWORD_LIMIT = "10/minute"
 RESET_PASSWORD_LIMIT = "10/minute"
 
 limiter = Limiter(key_func=get_remote_address, storage_uri=get_settings().rate_limit_storage_uri)
+KIT_UPDATE_LIMIT = "60/minute"
+CONTACT_LIMIT = "30/minute"
+SWAP_LIMIT = "20/minute"

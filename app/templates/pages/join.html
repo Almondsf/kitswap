@@ -50,9 +50,9 @@
 
   {% set field_error = error.message if error and error.field == "cohort_id" else None %}
   <div class="field">
-    <label for="cohort_id">Batch / stream</label>
+    <label for="cohort_id">Batch &amp; stream</label>
     <select id="cohort_id" name="cohort_id" {% if field_error %}aria-invalid="true" aria-describedby="cohort-error"{% endif %}>
-      <option value="">Pick your batch</option>
+      <option value="">Pick your batch &amp; stream</option>
       {% for cohort in options.cohorts %}
       <option value="{{ cohort.id }}" {% if values.cohort_id == cohort.id|string %}selected{% endif %}>{{ cohort.name }}</option>
       {% endfor %}
