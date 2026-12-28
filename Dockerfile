@@ -26,4 +26,7 @@ RUN useradd --uid 10001 --no-create-home --shell /usr/sbin/nologin kitswap
 USER 10001
 
 EXPOSE 8080
-CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8080", "--workers", "1"]
+# Migrate, then serve. Migrations run at startup (not in a separate release machine)
+# so deploys fit Fly's free 3-machine limit. Safe with a single app machine; if a
+# migration fails the app doesn't start and the error is in `fly logs`.
+CMD ["sh", "-c", "alembic upgrade head && exec uvicorn app.main:app --host 0.0.0.0 --port 8080 --workers 1"]

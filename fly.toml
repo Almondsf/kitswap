@@ -6,10 +6,6 @@ primary_region = "fra"  # Frankfurt, next to the Neon database (eu-central-1)
 
 [build]
 
-[deploy]
-  # Runs on a temporary machine before each release; a failed migration stops the deploy.
-  release_command = "alembic upgrade head"
-
 [env]
   ENV = "staging"
   TRUST_FLY_CLIENT_IP = "true"
@@ -27,7 +23,7 @@ primary_region = "fra"  # Frankfurt, next to the Neon database (eu-central-1)
   min_machines_running = 0
 
   [[http_service.checks]]
-    grace_period = "10s"
+    grace_period = "30s"  # startup runs migrations and may wake the Neon database
     interval = "30s"
     method = "GET"
     path = "/health"
