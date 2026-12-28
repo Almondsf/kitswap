@@ -2,17 +2,18 @@
 
 Sizes are stored as integer ordinals: the index into SIZE_LABELS[item].
 
-WARNING: ordinals are stored data. Replace the placeholder labels below with the real
-NYSC labels BEFORE the first real signup. After that, labels may only be appended to
-the end of a tuple, never reordered or removed, or existing rows change meaning.
+WARNING: ordinals are stored data. Once real users have signed up, labels may only be
+appended to the end of a tuple, never reordered or removed, or existing rows change
+meaning (and a removed label makes those rows unreadable).
 """
 
 from app.domain.kit import Item
 
-# TODO(confirm real NYSC labels): placeholders until the owner confirms the real sizes.
-_CLOTHING_LABELS: tuple[str, ...] = ("S", "M", "L", "XL", "XXL", "XXXL")
-# TODO(confirm real NYSC labels): EU shoe sizes 38-47 as placeholders.
-_FOOTWEAR_LABELS: tuple[str, ...] = tuple(str(eu_size) for eu_size in range(38, 48))
+# NYSC kit sizes, confirmed by the owner (2026-12-28).
+# Clothing: standard lettered sizes.
+_CLOTHING_LABELS: tuple[str, ...] = ("Small", "Medium", "Large", "X-Large", "XX-Large")
+# Boots and canvas shoes: whole EU sizes 35 to 48.
+_FOOTWEAR_LABELS: tuple[str, ...] = tuple(str(eu_size) for eu_size in range(35, 49))
 
 SIZE_LABELS: dict[Item, tuple[str, ...]] = {
     Item.khaki_trousers: _CLOTHING_LABELS,
