@@ -18,7 +18,7 @@ BASE = "https://testserver"
 ORIGIN = {"origin": BASE}
 PASSWORD = "camp kit 2026"
 BOOTS = "jungle_boots"
-# Placeholder boots labels are "38".."47"; ordinal 4 = 42, ordinal 6 = 44.
+# Boots labels are EU "35".."48"; ordinal 4 = EU 39, ordinal 6 = EU 41.
 SIZE_42, SIZE_44 = "4", "6"
 
 

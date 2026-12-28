@@ -1,6 +1,6 @@
 """Kits, matches, WhatsApp contact and swaps, against real Postgres.
 
-Boots sizes are ordinals into the placeholder labels "38".."47"; tolerance 1.
+Boots sizes are ordinals into the EU labels "35".."48" (4 = 39, 6 = 41); tolerance 1.
 """
 
 import threading
@@ -144,7 +144,7 @@ def test_exact_and_near_matches_are_shown_exact_first(
     assert matches_for(session, me) == [kit_id(session, exact), kit_id(session, near)]
     page = get_user_page(session, me, TODAY)
     first = page.kits[0].matches[0]
-    assert (first.exact, first.their_received_label, first.their_actual_label) == (True, "42", "44")
+    assert (first.exact, first.their_received_label, first.their_actual_label) == (True, "39", "41")
     shown = session.exec(select(Event).where(Event.type == EventType.match_shown)).all()
     assert shown and shown[-1].payload == {"matches": 2}
 
@@ -214,7 +214,7 @@ def test_contact_url_goes_to_the_matched_persons_whatsapp(
     url = contact_url(session, me, kit_id(session, them), TODAY)
 
     assert url.startswith(f"https://wa.me/{their_phone.phone.lstrip('+')}?text=")
-    assert "jungle%20boots%20size%2044" in url
+    assert "jungle%20boots%20size%2041" in url
     clicks = session.exec(select(Event).where(Event.type == EventType.wa_click)).all()
     assert [click.user_id for click in clicks] == [me]
 

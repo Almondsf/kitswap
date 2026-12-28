@@ -27,3 +27,10 @@ def test_out_of_range_ordinals_are_invalid(ordinal: int) -> None:
     assert is_valid_size(Item.jungle_boots, ordinal) is False
     with pytest.raises(ValueError):
         size_label(Item.jungle_boots, ordinal)
+
+
+def test_real_nysc_labels() -> None:
+    assert SIZE_LABELS[Item.khaki_jacket] == ("Small", "Medium", "Large", "X-Large", "XX-Large")
+    assert SIZE_LABELS[Item.jungle_boots][0] == "35"
+    assert SIZE_LABELS[Item.jungle_boots][-1] == "48"
+    assert len(SIZE_LABELS[Item.canvas_shoes]) == 14
