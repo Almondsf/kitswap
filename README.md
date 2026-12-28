@@ -97,9 +97,10 @@ The app runs on Fly.io (sleeps when idle) with a free Neon Postgres database.
 `ENV=staging` keeps every production safeguard except it allows in-memory rate limits,
 which is fine for a single machine. `fly.toml` holds no secrets.
 
-1. **Neon:** the project is linked (`neon.ts`, Frankfurt). `neon deploy` pulls
-   `DATABASE_URL` (pooled, `-pooler`, used by the app) and `DATABASE_URL_UNPOOLED`
-   (direct, used by Alembic migrations) into `.env`. Neon's `postgresql://` URLs work as-is.
+1. **Neon:** the project is linked (`neon.ts`, Frankfurt). `neon env pull` / `neon deploy`
+   write `DATABASE_URL` (pooled, `-pooler`, used by the app) and `DATABASE_URL_UNPOOLED`
+   (direct, used by Alembic migrations) into **`.env.neon`** (gitignored), never `.env`:
+   local development always uses the Postgres on your PC. Neon's `postgresql://` URLs work as-is.
 2. **Fly app:** pick a name, then put it and the region (`lhr` for London, `fra` for
    Frankfurt, matching Neon) into `fly.toml` in place of the `REPLACE_WITH_...` values:
    ```bash
@@ -107,7 +108,7 @@ which is fine for a single machine. `fly.toml` holds no secrets.
    ```
 3. **Secrets** (never in git; typed into your own terminal):
    ```bash
-   fly secrets set DATABASE_URL='<neon pooled url>' DATABASE_URL_UNPOOLED='<neon direct url>' \
+   fly secrets set DATABASE_URL='<pooled url from .env.neon>' DATABASE_URL_UNPOOLED='<direct url from .env.neon>' \
      SECRET_KEY="$(python -c 'import secrets; print(secrets.token_urlsafe(32))')" \
      SMTP_USER='<brevo smtp login>' SMTP_PASSWORD='<brevo smtp key>' EMAIL_FROM='<verified sender>' \
      --stage
