@@ -1,0 +1,40 @@
+{% extends "pages/admin/_base.html" %}
+{% block title %}Admin overview{% endblock %}
+{% block admin %}
+<h1>Overview</h1>
+<p class="muted">Payments are <strong>{{ "on" if pricing.enabled else "off" }}</strong> · price ₦{{ pricing.price_naira }} · <a href="/admin/settings">change</a></p>
+<div class="stats">
+  <div><span>Users</span><strong>{{ stats.users }}</strong></div>
+  <div><span>Paid</span><strong>{{ stats.paid_users }}</strong></div>
+  <div><span>Revenue</span><strong>₦{{ "{:,}".format(stats.revenue_naira) }}</strong></div>
+  <div><span>New this week</span><strong>{{ stats.signups_7d }}</strong></div>
+  <div><span>Items needing a swap</span><strong>{{ stats.items_needing_swap }}</strong></div>
+  <div><span>Swaps</span><strong>{{ stats.swaps }}</strong></div>
+  <div><span>Chats opened</span><strong>{{ stats.chats_opened }}</strong></div>
+  <div><span>Match views</span><strong>{{ stats.matches_shown }}</strong></div>
+  <div><span>Reports</span><strong>{{ stats.open_reports }}</strong></div>
+  <div><span>Hidden accounts</span><strong>{{ stats.hidden_accounts }}</strong></div>
+</div>
+
+<section class="card">
+  <h2>By batch &amp; stream</h2>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Batch</th><th>Users</th><th>Paid</th><th>Revenue</th><th>Swaps</th></tr></thead>
+    <tbody>
+    {% for c in stats.cohorts %}<tr><td>{{ c.name }}</td><td>{{ c.users }}</td><td>{{ c.paid }}</td><td>₦{{ "{:,}".format(c.revenue_naira) }}</td><td>{{ c.swaps }}</td></tr>
+    {% else %}<tr><td colspan="5" class="muted">No batches yet.</td></tr>{% endfor %}
+    </tbody>
+  </table></div>
+</section>
+
+<section class="card">
+  <h2>By camp</h2>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Camp</th><th>Users</th><th>Paid</th></tr></thead>
+    <tbody>
+    {% for c in stats.camps %}<tr><td>{{ c.name }}</td><td>{{ c.users }}</td><td>{{ c.paid }}</td></tr>
+    {% else %}<tr><td colspan="3" class="muted">No sign-ups yet.</td></tr>{% endfor %}
+    </tbody>
+  </table></div>
+</section>
+{% endblock %}

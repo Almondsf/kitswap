@@ -1,0 +1,15 @@
+{% extends "pages/admin/_base.html" %}
+{% block title %}Payments{% endblock %}
+{% block admin %}
+<h1>Payments</h1>
+{% if not paystack_configured %}<p class="warn">PAYSTACK_SECRET_KEY isn't set on the server, so payments can't be switched on yet.</p>{% endif %}
+<form method="post" action="/admin/settings" class="card">
+  <label class="choice"><input type="checkbox" name="payments_enabled" {% if pricing.enabled %}checked{% endif %}> Require payment to get matched</label>
+  <p class="hint">Off: everyone is matched for free. On: only people who've paid are matched; others see how many matches wait for them.</p>
+  <div class="field">
+    <label for="price_naira">Price (₦, one-off)</label>
+    <input id="price_naira" name="price_naira" type="number" inputmode="numeric" min="50" max="100000" step="10" value="{{ pricing.price_naira }}">
+  </div>
+  <button type="submit">Save</button>
+</form>
+{% endblock %}

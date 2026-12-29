@@ -1,0 +1,26 @@
+{% extends "pages/admin/_base.html" %}
+{% block title %}Batches{% endblock %}
+{% block admin %}
+<h1>Batches &amp; streams</h1>
+<form method="post" action="/admin/batches" class="card">
+  <h2>Add or re-date</h2>
+  <p class="hint">Saving an existing batch and stream updates its dates.</p>
+  <div class="grid-2">
+    <div class="field"><label for="year">Year</label><input id="year" name="year" type="number" inputmode="numeric" value="{{ (cohorts[0].camp_starts.year if cohorts else 2027) }}"></div>
+    <div class="field"><label for="batch">Batch</label><select id="batch" name="batch"><option>A</option><option>B</option><option>C</option></select></div>
+    <div class="field"><label for="stream">Stream</label><select id="stream" name="stream"><option value="1">1</option><option value="2">2</option></select></div>
+    <div class="field"></div>
+    <div class="field"><label for="camp_starts">Camp starts</label><input id="camp_starts" name="camp_starts" type="date"></div>
+    <div class="field"><label for="camp_ends">Camp ends</label><input id="camp_ends" name="camp_ends" type="date"></div>
+  </div>
+  <button type="submit">Save batch</button>
+</form>
+<section class="card">
+  <div class="table-wrap"><table>
+    <thead><tr><th>Batch</th><th>Camp</th><th>Users</th></tr></thead>
+    <tbody>
+    {% for c in cohorts %}<tr><td>{{ c.name }}</td><td>{{ c.camp_starts.strftime("%d %b") }} – {{ c.camp_ends.strftime("%d %b %Y") }}</td><td>{{ c.users }}</td></tr>{% endfor %}
+    </tbody>
+  </table></div>
+</section>
+{% endblock %}

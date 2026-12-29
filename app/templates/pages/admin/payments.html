@@ -1,0 +1,33 @@
+{% extends "pages/admin/_base.html" %}
+{% block title %}Find account{% endblock %}
+{% block admin %}
+<h1>Find account</h1>
+<form method="get" action="/admin/payments" class="card inline">
+  <div class="field"><label for="q">Email or payment reference</label><input id="q" name="q" value="{{ query }}" placeholder="name@gmail.com or ks_..."></div>
+  <button type="submit">Find</button>
+</form>
+{% if searched and not account %}<p class="empty">No account found.</p>{% endif %}
+{% if account %}
+<section class="card">
+  <div class="kit-head"><h2>User #{{ account.user_id }}</h2>{% if account.paid_at %}<span class="pill pill-fits">Paid</span>{% else %}<span class="pill pill-pending">Not paid</span>{% endif %}</div>
+  <p>{{ account.email }}</p>
+  <p class="muted">{{ account.cohort_name }}{% if account.hidden %} · hidden after reports{% endif %}</p>
+  {% if not account.paid_at %}
+  <form method="post" action="/admin/payments/{{ account.user_id }}/mark-paid">
+    <button type="submit" class="secondary stack-s">Mark as paid</button>
+  </form>
+  <p class="hint">For payments made outside Paystack. Recorded as a manual payment.</p>
+  {% endif %}
+  <h3>Payments</h3>
+  {% for p in account.payments %}
+  <div class="match">
+    <p><strong>₦{{ p.amount_naira }}</strong> · {{ p.status }} · {{ p.created_at.strftime("%d %b %H:%M") }} UTC</p>
+    <p class="hint">{{ p.reference }}</p>
+    {% if p.status == "pending" %}
+    <form method="post" action="/admin/payments/recheck"><input type="hidden" name="reference" value="{{ p.reference }}"><button type="submit" class="secondary stack-s">Re-check with Paystack</button></form>
+    {% endif %}
+  </div>
+  {% else %}<p class="muted">No payments yet.</p>{% endfor %}
+</section>
+{% endif %}
+{% endblock %}

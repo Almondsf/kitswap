@@ -40,6 +40,8 @@ class Settings(BaseSettings):
     # Paystack (one-off payment to get matched). Whether payments are on, and the
     # price, are admin settings in the database (app/services/site_settings.py).
     paystack_secret_key: SecretStr | None = None
+    # Password for /admin. Unset = the admin pages don't exist (404).
+    admin_password: SecretStr | None = Field(default=None, min_length=12)
     paystack_api_base: str = "https://api.paystack.co"
     # Let search engines index the site. None = only in prod (test sites stay hidden).
     allow_indexing: bool | None = None
