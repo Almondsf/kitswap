@@ -33,3 +33,5 @@ class User(SQLModel, table=True):
     # Set when enough matches report this account; hidden users neither appear in
     # matches nor can open WhatsApp chats. Cleared by an admin (scripts/reports.py).
     hidden_at: datetime | None = Field(default=None, sa_type=DateTime(timezone=True))
+    # Set when the one-off matching payment succeeds (app/services/billing.py).
+    paid_at: datetime | None = Field(default=None, sa_type=DateTime(timezone=True))

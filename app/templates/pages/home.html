@@ -6,6 +6,7 @@
   <span class="eyebrow">For NYSC corps members</span>
   <h1>Wrong kit size? <em>Swap it</em> in minutes.</h1>
   <p class="lead">Your jungle boots too tight? Khaki too big? Someone in your camp has the opposite problem. KitSwap finds them for you.</p>
+  {% if pricing.enabled %}<p class="price-line">Sign up free. Get matched for a one-off <strong>₦{{ pricing.price_naira }}</strong>.</p>{% endif %}
   <a class="button" href="/join">Get started</a>
   <a class="button secondary" href="/login">I already have an account</a>
 </section>
