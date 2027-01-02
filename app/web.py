@@ -39,6 +39,7 @@ COOKIE_NAME = "kitswap_session"
 # Matches app.services.auth.SESSION_LIFETIME; the server-side expiry is authoritative.
 COOKIE_MAX_AGE = int(timedelta(days=30).total_seconds())
 UNSAFE_METHODS = frozenset({"POST", "PUT", "PATCH", "DELETE"})
+WEBHOOK_PREFIX = "/webhooks/"
 
 SECURITY_HEADERS = {
     # same-origin, not no-referrer: reset-link tokens in URLs never leak to other
@@ -83,10 +84,16 @@ def is_trusted_origin(*, origin: str | None, referer: str | None, host: str) -> 
 async def security_middleware(
     request: Request, call_next: Callable[[Request], Awaitable[Response]]
 ) -> Response:
-    if request.method in UNSAFE_METHODS and not is_trusted_origin(
-        origin=request.headers.get("origin"),
-        referer=request.headers.get("referer"),
-        host=request.headers.get("host", ""),
+    # Payment-provider webhooks come from their servers; their signature is the check.
+    is_webhook = request.url.path.startswith(WEBHOOK_PREFIX)
+    if (
+        request.method in UNSAFE_METHODS
+        and not is_webhook
+        and not is_trusted_origin(
+            origin=request.headers.get("origin"),
+            referer=request.headers.get("referer"),
+            host=request.headers.get("host", ""),
+        )
     ):
         response: Response = HTMLResponse("Request blocked: it didn't come from KitSwap.", 403)
     else:

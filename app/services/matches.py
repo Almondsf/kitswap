@@ -10,16 +10,24 @@ import logging
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta
 
+from sqlalchemy.sql.elements import ColumnElement
 from sqlalchemy.sql.selectable import CompoundSelect
 from sqlmodel import Session, col, select
 
-from app.domain.errors import CampEnded, ContactLimitReached, NoLongerAMatch, NotSwapped
+from app.domain.errors import (
+    CampEnded,
+    ContactLimitReached,
+    NoLongerAMatch,
+    NotSwapped,
+    PaymentRequired,
+)
 from app.domain.kit import Item, KitStatus, KitView
 from app.domain.matching import is_mutual_match, match_distance, match_sort_key
 from app.domain.sizes import ITEM_NAMES, SIZE_TOLERANCE, size_label
 from app.domain.whatsapp import contact_message, wa_me_url
 from app.models import Cohort, Event, EventType, Kit, Report, User
 from app.models._types import utc_now
+from app.services import billing
 from app.services.events import record_event
 from app.services.kits import own_kit, status_for
 
@@ -64,6 +72,17 @@ def camp_has_ended(session: Session, user: User, today: date) -> bool:
 
 def find_matches(session: Session, me: User, my_kit: Kit) -> list[MatchCard]:
     """Mutual matches for one of my kits, exact first, then earliest entry."""
+    if not billing.has_access(session, me):
+        return []
+    return _mutual_matches(session, me, my_kit)
+
+
+def count_waiting_matches(session: Session, me: User, my_kit: Kit) -> int:
+    """How many matches an unpaid user would see after paying (no identities)."""
+    return len(_mutual_matches(session, me, my_kit))
+
+
+def _mutual_matches(session: Session, me: User, my_kit: Kit) -> list[MatchCard]:
     if my_kit.status != KitStatus.open or me.hidden_at is not None:
         return []
     mine = kit_view(my_kit, me)
@@ -186,9 +205,17 @@ def _candidate_views(session: Session, me: User, item: Item) -> list[KitView]:
             col(User.phone).is_not(None),  # purged numbers can't be contacted
             col(User.hidden_at).is_(None),  # hidden after repeated reports
             col(User.id).not_in(_blocked_user_ids(me)),
+            *_paid_only(session),
         )
     ).all()
     return [kit_view(kit, user) for kit, user in rows]
+
+
+def _paid_only(session: Session) -> tuple[ColumnElement[bool], ...]:
+    """While payments are on, only users who have paid are in the matching pool."""
+    if billing.payments_required(session):
+        return (col(User.paid_at).is_not(None),)
+    return ()
 
 
 def _card(mine: KitView, theirs: KitView) -> MatchCard:
@@ -201,7 +228,11 @@ def _card(mine: KitView, theirs: KitView) -> MatchCard:
 
 
 def require_match(session: Session, me: User, my_kit: Kit, them: User, their_kit: Kit) -> None:
-    """Raise NoLongerAMatch unless the two kits match and neither side is blocked."""
+    """Raise unless the two kits match, both sides have access, and neither is blocked."""
+    if not billing.has_access(session, me):
+        raise PaymentRequired()
+    if not billing.has_access(session, them):
+        raise NoLongerAMatch()
     mine, theirs = kit_view(my_kit, me), kit_view(their_kit, them)
     if not is_mutual_match(mine, theirs, SIZE_TOLERANCE[my_kit.item]):
         raise NoLongerAMatch()

@@ -66,6 +66,7 @@ tests/integration/ # services and routes against real Postgres
 - Show a phone number only to a user who matches it and has an open item themselves. No listing or search endpoints that expose phone numbers. Phone numbers never appear in HTML: the WhatsApp button points at `/me/contact/{kit_id}`, which re-checks the match, records `wa_click`, and redirects to `wa.me`.
 - **Never log phone numbers, emails, passwords or tokens.** Log user IDs. `app/logging_setup.py` redacts them from all log output as a backstop.
 - Rate-limit match, join, login and password-reset endpoints (slowapi).
+- Payment: sign-up and entering sizes are free; when payments are on (admin setting in `site_settings`, default off, ₦300) only users with `paid_at` are in the matching pool or can open chats. Unpaid users see how many matches wait, never who. One-off via Paystack; confirmed only by asking Paystack (verify API: status, amount, currency), from both the callback and the signed webhook (`/webhooks/paystack`, exempt from the Origin check). Never store card or bank details.
 - Abuse limits: a user may open WhatsApp chats with at most 10 different people per rolling 24 hours (`CONTACTS_PER_DAY`, counted from `wa_click` events). Users can report a current match (wrong number, abusive, fake); after that neither sees the other. An account reported by 2 different people is hidden (`user.hidden_at`): left out of matching and unable to open chats, until reviewed with `scripts/reports.py`.
 - Phone numbers are purged 30 full days after the cohort's `camp_ends` by `scripts/purge_phones` (`app/services/retention.py`), run daily, or by the app itself at startup when `PURGE_PHONES_ON_STARTUP` is set (Fly). Only `user.phone` is cleared; accounts, emails, kits and events are kept.
 
@@ -81,7 +82,7 @@ Users are on cheap Android phones, poor camp networks, paid phone charging.
 - Store and compare times in UTC (`datetime.now(UTC)`). Convert to Africa/Lagos only in templates.
 - Use SQLAlchemy/SQLModel expressions; raw SQL only through `text()` with bound parameters, never f-strings.
 - Raise domain exceptions in services; map them to HTTP responses in routes.
-- Every user-visible action writes an `Event` row (`signup`, `received`, `match_shown`, `wa_click`, `swapped`, `swap_reopened`, `reported`, `login`, `login_failed`, `password_reset_requested`, `password_reset`). Metrics depend on it.
+- Every user-visible action writes an `Event` row (`signup`, `received`, `match_shown`, `wa_click`, `swapped`, `swap_reopened`, `reported`, `paid`, `login`, `login_failed`, `password_reset_requested`, `password_reset`). Metrics depend on it.
 - Keep functions short and names explicit. No clever one-liners in matching code.
 
 ## Testing

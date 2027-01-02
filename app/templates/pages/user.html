@@ -4,6 +4,7 @@
 {% block nav %}<form method="post" action="/logout"><button type="submit" class="nav-link">Log out</button></form>{% endblock %}
 {% block content %}
 {% if welcome %}<p class="notice" role="status">You're in! When you get your kit in camp, come back and enter the sizes you were given.</p>{% endif %}
+{% if just_paid and not page.payment_required %}<p class="notice" role="status">Payment received. You're in the matching pool now!</p>{% endif %}
 {% if error %}<p class="alert" role="alert">{{ error.message }}</p>{% endif %}
 
 {% set open_count = page.kits|selectattr("status.value", "equalto", "open")|list|length %}
@@ -19,6 +20,19 @@
 </div>
 {% endif %}
 {% if page.matching_closed %}<p class="warn">Camp has ended for your batch and stream, so matching is closed.</p>{% endif %}
+
+{% if page.payment_required and not page.matching_closed %}
+{% set waiting = page.kits|sum(attribute="locked_match_count") %}
+<section class="card paywall" aria-labelledby="pay-title">
+  <h2 id="pay-title">Get matched for ₦{{ page.price_naira }}</h2>
+  {% if waiting %}<p class="paywall-count"><strong>{{ waiting }} {{ "person" if waiting == 1 else "people" }}</strong> can already swap with you.</p>{% endif %}
+  <p class="muted">One payment covers all your items for this camp. Pay by card, bank transfer or USSD.</p>
+  <form method="post" action="/me/pay">
+    <button type="submit">Pay ₦{{ page.price_naira }} and get matched</button>
+  </form>
+  <p class="hint">Secure checkout by Paystack. KitSwap never sees your card or bank details.</p>
+</section>
+{% endif %}
 
 {% for kit in page.kits %}
 {% set key = kit.item.value %}
@@ -63,7 +77,9 @@
 
   {% if status == "open" and not page.matching_closed %}
   <h3>People you can swap with</h3>
-  {% if kit.matches %}
+  {% if page.payment_required %}
+  <p class="empty">{% if kit.locked_match_count %}<strong>{{ kit.locked_match_count }} {{ "person" if kit.locked_match_count == 1 else "people" }}</strong> can swap your {{ kit.name|lower }}. Pay ₦{{ page.price_naira }} once to see who and chat.{% else %}No match yet. Pay ₦{{ page.price_naira }} once to join the matching pool; we'll show matches here as people join.{% endif %}</p>
+  {% elif kit.matches %}
   <ul class="matches">
     {% for match in kit.matches %}
     <li class="match">

@@ -117,3 +117,22 @@ class ContactLimitReached(DomainError):
 
 class AlreadyReported(DomainError):
     message = "You've already reported this person. Thanks, we'll take it from here."
+
+
+class PaymentRequired(DomainError):
+    message = "Pay once to get matched and chat with people who can swap with you."
+
+
+class AlreadyPaid(DomainError):
+    message = "You've already paid. You're all set to get matched."
+
+
+class PaymentUnavailable(DomainError):
+    message = "We couldn't start the payment just now. Please try again in a minute."
+
+
+class PaymentNotConfirmed(DomainError):
+    message = (
+        "We couldn't confirm that payment. If you were charged, it will show up "
+        "shortly; refresh this page in a minute."
+    )

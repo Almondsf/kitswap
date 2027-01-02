@@ -17,6 +17,7 @@ from app.domain.kit import Item
 from app.models import ReportReason
 from app.rate_limit import CONTACT_LIMIT, KIT_UPDATE_LIMIT, REPORT_LIMIT, SWAP_LIMIT, limiter
 from app.routes.deps import CurrentUserId, SessionDep
+from app.services.billing import pricing
 from app.services.kits import add_item, mark_fits, set_received
 from app.services.matches import contact_url, mark_swapped, reopen_swap
 from app.services.moderation import report_match
@@ -30,18 +31,18 @@ TO_ME = "/me"
 
 
 @router.get("/", response_class=HTMLResponse)
-def home(request: Request, user_id: CurrentUserId) -> Response:
+def home(request: Request, session: SessionDep, user_id: CurrentUserId) -> Response:
     """Members go straight to their kit; visitors get the welcome page."""
     if user_id is not None:
         return _redirect(TO_ME)
-    return templates.TemplateResponse(request, "pages/home.html", {})
+    return templates.TemplateResponse(request, "pages/home.html", {"pricing": pricing(session)})
 
 
 @router.get("/me", response_class=HTMLResponse)
 def my_page(request: Request, session: SessionDep, user_id: CurrentUserId) -> Response:
     if user_id is None:
         return _redirect(TO_LOGIN)
-    return _render_me(request, session, user_id, error=None)
+    return render_me(request, session, user_id, error=None)
 
 
 @router.post("/me/kits/{item}/received")
@@ -113,7 +114,7 @@ def contact(request: Request, session: SessionDep, user_id: CurrentUserId, kit_i
     try:
         url = contact_url(session, user_id, kit_id, _today())
     except DomainError as error:
-        return _render_me(request, session, user_id, error=error, status_code=400)
+        return render_me(request, session, user_id, error=error, status_code=400)
     return RedirectResponse(url, status_code=303)
 
 
@@ -189,11 +190,11 @@ def _act(
     try:
         action()
     except DomainError as error:
-        return _render_me(request, session, user_id, error=error, status_code=400)
+        return render_me(request, session, user_id, error=error, status_code=400)
     return _redirect(f"{TO_ME}#kit-{item.value}")
 
 
-def _render_me(
+def render_me(
     request: Request,
     session: Session,
     user_id: int,
@@ -209,6 +210,7 @@ def _render_me(
         "page": page,
         "error": error,
         "welcome": request.query_params.get("welcome") == "1",
+        "just_paid": request.query_params.get("paid") == "1",
     }
     response = templates.TemplateResponse(
         request, "pages/user.html", context, status_code=status_code
