@@ -8,7 +8,7 @@ from app.web import app_settings
 router = APIRouter()
 
 PUBLIC_PAGES = ("/", "/join", "/login")
-PRIVATE_PREFIXES = ("/me", "/reset-password", "/forgot-password", "/logout")
+PRIVATE_PREFIXES = ("/me", "/reset-password", "/forgot-password", "/logout", "/admin")
 # Link-preview fetchers (they build WhatsApp/social previews, they don't index search).
 # They obey robots.txt, so a test site that blocks everyone would get no previews.
 PREVIEW_BOTS = ("facebookexternalhit", "WhatsApp", "Twitterbot", "LinkedInBot", "TelegramBot")

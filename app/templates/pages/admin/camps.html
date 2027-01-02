@@ -1,0 +1,14 @@
+{% extends "pages/admin/_base.html" %}
+{% block title %}Camps{% endblock %}
+{% block admin %}
+<h1>Camps</h1>
+<p class="muted">The name corps members see when picking their camp.</p>
+<section class="card">
+  {% for camp in camps %}
+  <form method="post" action="/admin/camps/{{ camp.id }}" class="inline stack-s">
+    <div class="field"><label for="camp-{{ camp.id }}">{{ camp.state }}</label><input id="camp-{{ camp.id }}" name="name" value="{{ camp.name }}"></div>
+    <button type="submit" class="secondary">Save</button>
+  </form>
+  {% endfor %}
+</section>
+{% endblock %}

@@ -11,7 +11,7 @@ from app.background import start_startup_purge
 from app.config import Settings, get_settings
 from app.logging_setup import install_redaction
 from app.rate_limit import limiter
-from app.routes import auth, join, payments, seo, user
+from app.routes import admin, auth, join, payments, seo, user
 from app.web import STATIC_DIR, security_middleware, templates
 
 
@@ -47,6 +47,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(auth.router)
     app.include_router(seo.router)
     app.include_router(payments.router)
+    app.include_router(admin.router)
 
     @app.get("/health")
     def health() -> dict[str, str]:

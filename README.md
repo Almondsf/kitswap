@@ -137,6 +137,14 @@ which is fine for a single machine. `fly.toml` holds no secrets.
 
 The free plan allows 3 machines per organisation, shared by all your apps.
 
+## Admin
+
+`/admin` shows users, payments and revenue, chats and swaps by batch and camp, and lets you
+switch payments on/off and set the price, add or re-date batches, rename camps, restore
+reported accounts, and look up an account to fix a payment. Set a 12+ character
+`ADMIN_PASSWORD` (locally in `.env`, on Fly with `fly secrets set ADMIN_PASSWORD=...`);
+without it the admin pages don't exist.
+
 ## Simulation (many users, end to end)
 
 Plays a crowd of corps members through the real HTTP app (sign up, enter given sizes,

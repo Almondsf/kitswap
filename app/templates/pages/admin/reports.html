@@ -1,0 +1,17 @@
+{% extends "pages/admin/_base.html" %}
+{% block title %}Reports{% endblock %}
+{% block admin %}
+<h1>Reports</h1>
+<p class="muted">Accounts are hidden from matching after 2 reports from different people. Restoring clears their reports.</p>
+{% for r in reported %}
+<article class="card">
+  <div class="kit-head"><h2>User #{{ r.user_id }}</h2>{% if r.hidden %}<span class="pill pill-open">Hidden</span>{% else %}<span class="pill pill-pending">Visible</span>{% endif %}</div>
+  <p>{{ r.report_count }} report{{ "s" if r.report_count != 1 }} · last {{ r.last_report_at.strftime("%d %b %H:%M") }} UTC</p>
+  <p class="muted">{% for name, n in r.reasons.items() %}{{ name.replace("_", " ") }}: {{ n }}{% if not loop.last %} · {% endif %}{% endfor %}</p>
+  <p class="stack-s"><a href="/admin/payments?q=user:{{ r.user_id }}">Look up</a></p>
+  <form method="post" action="/admin/reports/{{ r.user_id }}/unhide"><button type="submit" class="secondary stack-s">Restore account</button></form>
+</article>
+{% else %}
+<p class="empty">No reports. 🎉</p>
+{% endfor %}
+{% endblock %}

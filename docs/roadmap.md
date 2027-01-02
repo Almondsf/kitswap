@@ -37,6 +37,13 @@ and `scripts/simulate.py`.
 5. **Production mode.** Shared rate-limit storage (Redis, e.g. Upstash free tier) and
    `ENV=prod`. This also turns on search-engine indexing.
 
+## Payments and admin
+
+- One-off payment to get matched (Paystack), default ₦300, switched on/off and priced in
+  `/admin`. Before switching on: Paystack account + `PAYSTACK_SECRET_KEY`, test in test
+  mode, then live keys after Paystack business verification. Add a refund line.
+- `/admin` behind `ADMIN_PASSWORD`.
+
 ## Decisions pending
 
 - **Email retention:** emails are kept indefinitely (phones are deleted after camp).

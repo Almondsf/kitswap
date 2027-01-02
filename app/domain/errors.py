@@ -136,3 +136,7 @@ class PaymentNotConfirmed(DomainError):
         "We couldn't confirm that payment. If you were charged, it will show up "
         "shortly; refresh this page in a minute."
     )
+
+
+class AdminInputError(DomainError):
+    """Bad input on an admin form; the message says what to fix."""

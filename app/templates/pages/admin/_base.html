@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block robots %}noindex, nofollow{% endblock %}
+{% block nav %}<form method="post" action="/admin/logout"><button type="submit" class="nav-link">Log out</button></form>{% endblock %}
+{% block content %}
+<nav class="admin-nav" aria-label="Admin">
+  <a href="/admin">Overview</a><a href="/admin/settings">Payments</a><a href="/admin/batches">Batches</a><a href="/admin/camps">Camps</a><a href="/admin/reports">Reports</a><a href="/admin/payments">Find account</a>
+</nav>
+{% if message %}<p class="notice" role="status">{{ message }}</p>{% endif %}
+{% if error %}<p class="alert" role="alert">{{ error }}</p>{% endif %}
+{% block admin %}{% endblock %}
+{% endblock %}
